@@ -1,0 +1,34 @@
+{
+  "wallpaper": "wonderland_clocktower_4k.png",
+  "tower_crop": {
+    "x": 0.435,
+    "y": 0.195,
+    "w": 0.132,
+    "h": 0.525
+  },
+  "dial": {
+    "cx": 0.4994,
+    "cy": 0.2936,
+    "r_hour": 0.032,
+    "r_min": 0.046,
+    "r_sec": 0.051,
+    "box_r": 0.068
+  },
+  "chamber": {
+    "cx": 0.5012,
+    "top_y": 0.4174,
+    "bot_y": 0.594,
+    "half_w_top": 0.0225,
+    "half_w_bot": 0.0245,
+    "pivot_y": 0.414,
+    "bob_y": 0.535,
+    "bob_r": 0.0136,
+    "max_angle_deg": 5.0
+  },
+  "plaque": {
+    "cx": 0.5011,
+    "cy": 0.6692,
+    "w": 0.084,
+    "h": 0.0772
+  }
+}
