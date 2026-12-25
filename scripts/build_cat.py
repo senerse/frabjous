@@ -71,6 +71,43 @@ RETURN = [
     (2.66, STAND, AX - 1, AY, 10, -10, 1, dict(hu=.42, hf=-.24, cf=.20, bf=-.16, ff=.22, hock=40)),
     (3.00, SIT, AX, AY, -25, -25, 1, {}),
 ]
+# Rain: down to the balcony floor, behind the railing, and into the tower (its edge is at x = 1415)
+HIDE = [
+    *LEAVE[:2],
+    (0.46, STAND, AX - 6, AY, -80, -72, 1, dict(gait=.6)),
+    (0.62, STAND, AX - 22, AY, -80, -72, 0, dict(gait=.6)),
+    (0.76, CROUCH, AX - 27, AY, -80, -72, 0, dict(hpitch=-22, nu=.52, nf=.46)),
+    (0.86, DOWN_OFF, AX - 36, AY, -80, -72, 0, {}),
+    (1.04, DOWN_MID, AX - 58, None, -80, -72, 0, {}),
+    (1.24, DOWN_LAND, AX - 80, cat.FLOOR, -80, -72, 0, {}),
+    (1.36, CROUCH, AX - 88, cat.FLOOR, -80, -72, 0, dict(hpitch=0)),
+    (1.52, STAND, AX - 104, cat.FLOOR, -80, -72, 0, dict(gait=1)),
+    (2.10, STAND, 1335, cat.FLOOR, -80, -72, 0, dict(gait=1)),
+]
+EMERGE = [
+    (0.00, STAND, 1360, cat.FLOOR, 80, 72, 0, dict(gait=1)),
+    (0.90, STAND, 1448, cat.FLOOR, 80, 72, 0, dict(gait=.8)),
+    (1.10, CROUCH, 1458, cat.FLOOR, 80, 72, 0, dict(hpitch=22)),
+    (1.24, CROUCH, 1459, cat.FLOOR, 80, 72, 0, dict(hu=.28, hpitch=22)),
+    (1.34, UP_OFF, 1466, cat.FLOOR, 80, 72, 0, {}),
+    (1.54, UP_MID, 1488, None, 80, 72, 0, {}),
+    (1.74, UP_LAND, 1508, AY, 80, 70, 0, {}),
+    (1.86, CROUCH, 1511, AY, 80, 66, 0, dict(hpitch=0)),
+    (2.02, STAND, 1517, AY, 80, 64, 0, dict(gait=.6)),
+    (2.26, STAND, AX - 3, AY, 72, 40, 0, dict(gait=.4)),
+    *((t - 0.10, *k) for t, *k in RETURN[-2:]),
+]
+# Forepaws on the railing, only the head and shoulders past the edge of the tower
+REAR = dict(STAND, pitch=40, nf=.66, nu=.90, ff=.24, fu=.90, bf=-.26, hock=55, tail=0)
+PEEK = [
+    (0.00, REAR, 1366, cat.FLOOR, 80, 72, 0, {}),
+    (0.80, REAR, 1428, cat.FLOOR, 80, 66, 0, {}),
+    (1.15, REAR, 1431, cat.FLOOR, 80, 34, 0, dict(hpitch=4)),
+    (1.60, REAR, 1432, cat.FLOOR, 78, 42, 0, dict(hpitch=20)),
+    (2.05, REAR, 1432, cat.FLOOR, 78, 46, 0, dict(hpitch=23)),
+    (2.70, REAR, 1433, cat.FLOOR, 78, 10, 0, dict(hpitch=21)),
+]
+CLIPS = {"leave": LEAVE, "return": RETURN, "hide": HIDE, "emerge": EMERGE, "peek": PEEK}
 
 
 def tail_dirs(p):
@@ -370,20 +407,34 @@ def draw(job):
     return np.clip(img * 255 + 0.5, 0, 255).astype(np.uint8), [x0 / TEX + BOX[0], BOX[3] - y0 / TEX]
 
 
+def airborne(keys):
+    """(time, height) at take-off and landing; the same twice when there is no leap."""
+    air = next((i for i, k in enumerate(keys) if k[3] is None), None)
+    a, b = (keys[0], keys[0]) if air is None else (keys[air - 1], keys[air + 1])
+    return (a[0], a[3]), (b[0], b[3])
+
+
+def behind(keys):
+    """First and last frame drawn behind the railing: on the balcony floor and during the leap to or from it."""
+    (t0, y0), (t1, y1) = airborne(keys)
+    first = 0 if y0 == cat.FLOOR else round(t0 * cat.CLIP_FPS)
+    last = round((keys[-1][0] if y1 == cat.FLOOR else t1) * cat.CLIP_FPS)
+    return [first, last]
+
+
 def clip(keys):
     """A 30-frame sequence from key poses; steps depend on the distance covered, so the feet never slide."""
     t = [k[0] for k in keys]
     tracks = {name: PchipInterpolator(t, [{**k[1], **k[7]}[name] for k in keys]) for name in SIT}
     for i, name in ((2, "x"), (4, "yaw"), (5, "hyaw"), (6, "side")):
         tracks[name] = PchipInterpolator(t, [k[i] for k in keys])
-    air = next(i for i, k in enumerate(keys) if k[3] is None)
-    (t0, y0), (t1, y1) = (keys[air - 1][0], keys[air - 1][3]), (keys[air + 1][0], keys[air + 1][3])
+    (t0, y0), (t1, y1) = airborne(keys)
     frames, dist, last = [], 0.0, None
     for i in range(round(t[-1] * cat.CLIP_FPS) + 1):
         now = min(i / cat.CLIP_FPS, t[-1])
         p = {name: float(f(now)) for name, f in tracks.items()}
-        s = np.clip((now - t0) / (t1 - t0), 0, 1)
-        p["y"] = y0 + (y1 - y0) * s - 4 * cat.HOP * s * (1 - s)
+        s = np.clip((now - t0) / max(t1 - t0, 1e-6), 0, 1)
+        p["y"] = y0 + (y1 - y0) * s - 4 * cat.HOP * s * (1 - s) if t1 > t0 else y0
         dist += abs(p["x"] - last) / cat.UNIT if last is not None else 0.0
         last = p["x"]
         p["phase"] = dist / 0.655                            # stride length / share of the step on the ground
@@ -413,14 +464,14 @@ def main():
     ap.add_argument("--sheet", type=Path, help="contact sheet of the frames for checking by eye")
     args = ap.parse_args()
     todo, roots = jobs(), {}
-    for name, keys in (("leave", LEAVE), ("return", RETURN)):
+    for name, keys in CLIPS.items():
         frames = clip(keys)
         roots[name] = [[round(p["x"], 2), round(p["y"], 2)] for p in frames]
         todo |= {f"{name}_{i}": (p, (BODY, TAIL, HEAD), False) for i, p in enumerate(frames)}
     with ProcessPoolExecutor() as pool:
         done = dict(zip(todo, pool.map(draw, todo.values(), chunksize=2)))
     # Frames are packed into shelves by height
-    width, x, y, shelf, rects = 2048, 0, 0, 0, {}
+    width, x, y, shelf, rects = 3072, 0, 0, 0, {}
     for name in sorted(done, key=lambda n: -done[n][0].shape[0]):
         h, w = done[name][0].shape[:2]
         if x + w + 2 > width:
@@ -431,7 +482,7 @@ def main():
     for name, (x, y, w, h, *_o) in rects.items():
         sheet[y:y + h, x:x + w] = done[name][0]
     cv2.imwrite(str(args.out / "cat.png"), sheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-    meta = {"size": [width, sheet.shape[0]], "roots": roots, "rects": rects}
+    meta = {"size": [width, sheet.shape[0]], "roots": roots, "behind": {name: behind(CLIPS[name]) for name in ("hide", "emerge", "peek")}, "rects": rects}
     (args.out / "cat.json").write_text(json.dumps(meta, separators=(",", ":")) + "\n")
     print(sheet.shape, len(rects))
 

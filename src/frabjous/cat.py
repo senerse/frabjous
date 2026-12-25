@@ -1,4 +1,5 @@
 """The grinning cat: sits at the end of the balcony railing, flees to the roof as the trumpeter comes and returns when he goes in.
+It cannot stand rain: it hops down to the balcony and goes inside, puts its head out now and then to look at the sky, and comes back when it is dry.
 
 The frames are drawn from a 3D skeleton by scripts/build_cat.py (assets/cat.png, cat.json); this file only chooses
 which frame goes where. Parts are never stretched.
@@ -24,6 +25,9 @@ HEAD_AT = (0.13, 0.80)                    # (forward, up) position of the head w
 SETTLE = 0.45                             # pricks up its ears before fleeing
 LEAVE_AT, RETURN_AT = -8.4, 11.6          # before the trumpeter appears from behind the roof; after he is fully inside
 VANISH_EVERY = 420.0                      # now and then its body fades and the grin remains
+FLOOR = 425.0                             # the balcony floor, behind the railing
+RAIN_IN, RAIN_OUT = 0.35, 0.12            # rain amount at which it goes in / dares to come back
+PEEK_EVERY, PEEK_HOLD = 34.0, 1.2         # how often it looks at the sky while inside; the pause with its head up
 
 
 def _ease(t):
@@ -90,8 +94,70 @@ def vanish(t):
     return _seg(into, 0.0, 2.4) * (1.0 - _seg(into, 6.0, 8.4))
 
 
-def draw_list(t, e=None, watch=None):
-    """[("cat", four corners (scene px), (u0, v0, u1, v1), brightness, opacity)]. watch: what it follows (scene x, attention)."""
+class Shelter:
+    """Whether the cat is inside because of the rain, and which movement it is in."""
+
+    def __init__(self):
+        self.away = None                  # None until the first frame: then it is simply inside or not
+        self.clip, self.into = None, 0.0  # "hide", "emerge", "peek" or None, and the time within it
+        self._last = 0.0
+
+    def update(self, rain, t, animate=True, busy=False):
+        """busy: the trumpeter scene is on, so nothing new starts. Returns the state for draw_list; None: it is outside."""
+        dt, self._last = t - self._last, t
+        want = rain > (RAIN_OUT if self.away else RAIN_IN)
+        if self.away is None or not animate or not 0.0 <= dt <= 5.0:
+            self.away, self.clip = want, None
+        else:
+            self.into += dt
+            if self.clip and self.into >= move_length(self.clip):
+                self.clip = None
+            if self.clip is None and not busy:
+                if want != self.away:
+                    self.away, self.clip, self.into = want, "hide" if want else "emerge", 0.0
+                elif self.away and dt > 0.0 and 0.0 <= t - peek_at(t) < dt:
+                    self.clip, self.into = "peek", 0.0
+        return (self.clip, self.into) if self.clip or self.away else None
+
+
+def peek_at(t):
+    slot = t // PEEK_EVERY
+    return (slot + 0.15 + 0.55 * _rand(slot, 3.1)) * PEEK_EVERY
+
+
+def move_length(name):
+    n = clip_length(name)
+    return {"hide": SETTLE + n, "peek": 2.0 * n + PEEK_HOLD, "emerge": n + 1.0}[name]
+
+
+def shelter_pose(name, into):
+    """(clip, time within the clip, freedom); the clip is None while it sits on the railing."""
+    if name == "hide":
+        return ("hide", into - SETTLE, 0.0) if into >= SETTLE else (None, None, 1.0 - _seg(into, 0.0, SETTLE))
+    n = clip_length(name)
+    if name == "peek":                    # draws its head back the way it came
+        return "peek", min(into, n, 2.0 * n + PEEK_HOLD - into), 0.0
+    return ("emerge", into, 0.0) if into < n else (None, None, _seg(into, n, n + 1.0))
+
+
+def behind_railing(shelter):
+    """Whether it is on the balcony floor: then it is drawn behind the railing and the edge of the tower."""
+    if shelter is None or shelter[0] is None:
+        return False
+    name, into, _free = shelter_pose(*shelter)
+    if name is None:
+        return False
+    first, last = sheet()["behind"][name]
+    return first <= into * CLIP_FPS + 0.5 < last + 1
+
+
+def draw_list(t, e=None, watch=None, shelter=None):
+    """[("cat", four corners (scene px), (u0, v0, u1, v1), brightness, opacity)]. watch: what it follows (scene x, attention).
+
+    shelter: the state from Shelter.update; it takes priority over the trumpeter scene.
+    """
+    if shelter is not None and shelter[0] is None:
+        return []
     data = sheet()
     tw, th = data["size"]
     out = []
@@ -105,6 +171,9 @@ def draw_list(t, e=None, watch=None):
                         (x / tw, y / th, (x + w) / tw, (y + h) / th), 1.0, min(1.0, alpha)))
 
     where, into, free = place(e)
+    if shelter is not None:
+        where, into, free = shelter_pose(*shelter)
+        where = where or "rail"
     if into is not None:
         roots = data["roots"][where]
         f = min(into * CLIP_FPS, len(roots) - 1.0)

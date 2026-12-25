@@ -249,19 +249,33 @@ vec4 rig_part(vec2 p, float col, float row, float unlit) {
     return c;
 }
 
-// Yawning mouth: the jaw drops as one piece; teeth and tongue show in the gap
-vec4 yawn_jaw(inout vec2 p, float k) {
+// The painted smile line, as a height above the mouth axis; measured from the picture of each guard
+float smile_line(float l, float row) {
+    float cheek = max((row < 0.5 ? -26.0 : -34.0) - l, 0.0);
+    float tip = max(l - (row < 0.5 ? 25.0 : 20.0), 0.0);
+    return (row < 0.5 ? -4.6 + 0.08 * l : -8.7 + 0.07 * l) - 0.03 * cheek * cheek - 0.07 * tip * tip;
+}
+
+// Yawning mouth: the smile line itself opens. The jaw drops as one piece; teeth and tongue show in the gap.
+// relax: (sample position, amount) of the plain skin that covers the rest of the smile on the cheek
+vec4 yawn_jaw(inout vec2 p, float k, float row, out vec3 relax) {
     vec2 n = vec2(-0.50, 0.866);
     vec2 d = p - vec2(530.0, 647.0);
-    float s = dot(d, n);
-    float l = dot(d, vec2(0.866, 0.50)) - 1.0;
-    float u = min(abs(l) / 34.0, 1.0);
+    float l = dot(d, vec2(0.866, 0.50));
+    float s = dot(d, n) - smile_line(l, row);
+    float half_w = 21.0;
+    relax = vec3(p + n * (6.0 - s), smoothstep(4.6, 2.6, abs(s)) * smoothstep(2.0 - half_w, -2.0 - half_w, l)
+                                    * smoothstep(-52.0, -44.0, l) * smoothstep(0.0, 0.35, k));
+    s -= 3.0;                                      // the dark line stays with the upper lip
+    l += 2.0;
+    float u = min(abs(l) / 36.0, 1.0);
     float drop = 30.0 * k * pow(1.0 - u * u * u, 1.3);
-    if (s <= 0.0 || drop < 0.05) {
+    if (s <= -5.0 || drop < 0.05) {
         return vec4(0.0);
     }
     float open = 30.0 * k;
-    vec2 q = vec2(l / (10.0 + 7.0 * k), (s - 0.52 * open) / (0.47 * open + 0.3));
+    float top = -4.5 * smoothstep(0.0, 0.12, k);    // the opening swallows the line
+    vec2 q = vec2(l / half_w, (s - 0.5 * (top + 0.97 * open)) / (0.5 * (0.97 * open - top) + 0.3));
     q.x *= 1.0 + 0.16 * q.y;                       // slightly narrow at the top, round at the bottom
     float e = length(q);
     float soft = 1.0 / (0.47 * open + 1.5);
@@ -273,7 +287,7 @@ vec4 yawn_jaw(inout vec2 p, float k) {
     vec3 lip = vec3(0.34, 0.135, 0.125);
     col = mix(col, lip, smoothstep(1.0 - 1.6 * soft, 1.0 - 0.2 * soft, e));
     // The narrow area between mouth and cheek is plain skin
-    p -= n * (s < drop ? s - 9.0 * (s / drop) * (1.0 - s / drop) : drop);
+    if (s > 0.0) p -= n * (s < drop ? s - 9.0 * (s / drop) * (1.0 - s / drop) : drop);
     return vec4(col, smoothstep(1.0 + 1.2 * soft, 1.0, e) * smoothstep(0.0, 0.05, k));
 }
 
@@ -667,9 +681,13 @@ void main() {
 
         q = unturn(rp - uJoint[side].xy + GUARD_NECK, GUARD_NECK, pose.x + pose.y);
         if (q.y < 780.0) {
-            vec4 mouth = yawn_jaw(q, pose.z);
+            vec3 relax;
+            vec4 mouth = yawn_jaw(q, pose.z, row, relax);
             c = rig_part(q, 3.0, row, unlit);
             c.rgb = guard_eyes(c.rgb, orig + flip * q);
+            if (relax.z > 0.0) {
+                c.rgb = mix(c.rgb, rig_part(relax.xy, 3.0, row, unlit).rgb, relax.z);
+            }
             c = mix(c, vec4(mouth.rgb, 1.0), mouth.a);
             acc = mix(acc, vec4(c.rgb, 1.0), c.a);
             cover = mix(cover, vec2(1.0, texture(uSkyMask, (orig + flip * q) / vec2(2560.0, 1440.0)).b), c.a);

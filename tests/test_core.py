@@ -555,6 +555,47 @@ class TestFrabjousCore(unittest.TestCase):
         self.assertEqual(cat.vanish(0.0), 0.0)
         self.assertEqual(cat.vanish(cat.VANISH_EVERY * 0.5 + 4.0), 1.0)
 
+    def test_cat_goes_inside_when_it_rains(self):
+        import math
+
+        from frabjous import cat
+
+        self.assertIsNone(cat.Shelter().update(0.0, 5.0))
+        self.assertEqual(cat.draw_list(5.0, shelter=cat.Shelter().update(0.85, 5.0)), [])     # already raining at the start
+        for name, start, stop in (("hide", cat.RAIL, None), ("emerge", None, cat.RAIL), ("peek", None, None)):
+            roots = cat.sheet()["roots"][name]
+            for root, end in ((roots[0], start), (roots[-1], stop)):
+                if end:
+                    self.assertLess(math.dist(root, end), 0.1)
+            self.assertLess(max(math.dist(a, b) for a, b in zip(roots, roots[1:])), 14.0)
+            for i in range(len(roots)):
+                self.assertIn(f"{name}_{i}", cat.sheet()["rects"])
+        shelter, clips, last, inside = cat.Shelter(), [], None, 0
+        for i in range(30 * 150):                                               # dry, 100 s of rain, dry again
+            t = 100.0 + i / 30
+            state = shelter.update(0.85 if 100 <= i < 3100 else 0.0, t)
+            quads = cat.draw_list(t, shelter=state)
+            if state and state[0] and (not clips or clips[-1] != state[0] or state[1] == 0.0):
+                clips.append(state[0])
+            x = sum(c[0] for c in quads[-1][1]) / 4 if quads else None
+            if x is None:
+                inside += 1
+            elif last is not None:
+                self.assertLess(abs(x - last), 45.0)
+            if (x is None) != (last is None) and i:                             # appears and disappears behind the tower only
+                self.assertLess(x if last is None else last, 1400.0)
+                self.assertTrue(cat.behind_railing(state) or x is None)
+            last = x
+        self.assertEqual((clips[0], clips[-1]), ("hide", "emerge"))
+        self.assertGreaterEqual(clips.count("peek"), 2)
+        self.assertGreater(inside, 30 * 60)
+        self.assertIsNone(state)
+        shelter = cat.Shelter()
+        shelter.update(0.0, 1.0)
+        self.assertIsNone(shelter.update(0.85, 1.1, busy=True))                 # waits for the trumpeter scene to end
+        self.assertEqual(shelter.update(0.85, 1.2), ("hide", 0.0))
+        self.assertIsNone(shelter.update(0.0, 0.0, animate=False))              # without animation it is simply there
+
     def test_holiday_dates(self):
         from frabjous import holiday
 

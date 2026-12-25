@@ -54,7 +54,7 @@ Add `--no-autostart` or `--no-wallpaper` to leave a part out. This way needs no 
 - **Guards who feel the weather:** Snow settles on their hats and shoulders and their breath steams; they get wet in the rain; sparks jump from their spears in a storm. They blink, follow the rabbit with their eyes, and now and then yawn or stretch.
 - **Pendulum and second hand** move together.
 - **The White Rabbit** comes out of the grass shortly before every hour, enters the tower and pulls the bell rope.
-- **The Trumpeter Guard** can take the rabbit's place: he steps onto the balcony and plays a fanfare, and a signed parchment unrolls in front of the moon. The grinning cat on the railing flees to the roof until he is gone.
+- **The Trumpeter Guard** can take the rabbit's place: he steps onto the balcony and plays a fanfare, and a signed parchment unrolls in front of the moon. The grinning cat on the railing flees to the roof until he is gone. When it rains it slips inside the tower, puts its head out now and then to look at the sky, and comes back to the balcony when it is dry.
 - **Snow Hatter:** As snow builds up, a Mad Hatter made of snow rises on the path; he melts when the weather clears.
 - **Holiday themes:** The country is worked out from your computer's time zone, without asking the internet, and the scene dresses itself for that country's holidays: New Year, Halloween, Easter, Lunar New Year, Diwali, Valentine's Day, the Sugar Feast (Eid al-Fitr), Children's Day and national days. You can pick a theme or country yourself, or turn themes off. Dates of moon-based holidays are stored up to 2035 and may differ from the official announcement by a day.
 - **Sounds:** Nine clock chimes, quiet rain and distant thunder.

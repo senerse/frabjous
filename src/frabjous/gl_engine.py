@@ -333,6 +333,7 @@ class GLTowerRenderer:
         self._last_t = None
         self._snow_cover = 0.0
         self._wetness = 0.0
+        self._cat_shelter = cat_scene.Shelter()
 
         raw_name = gl.glGetString(self.GL_RENDERER)
         if raw_name:
@@ -917,14 +918,21 @@ class GLTowerRenderer:
             gl.glActiveTexture(self.GL_TEXTURE0)
             gl.glUniform1i(u["uUseMask"], 0)
 
-        # 5c. The tower's balcony and the trumpeter guard who steps onto it (in front of the sky lanterns)
-        self._draw_balcony(at, trumpeter, sprite_tint)
-        # The grinning cat: on the railing, or on the roof when the trumpeter comes; it watches the rabbit go by
-        self._draw_quads(cat_scene.draw_list(
+        # 5c. The tower's balcony and the trumpeter guard who steps onto it (in front of the sky lanterns).
+        # The grinning cat: on the railing, or on the roof when the trumpeter comes; it watches the rabbit go by.
+        # When it rains it goes inside across the balcony
+        shelter = self._cat_shelter.update(float(at.get("rain_amount", 0.0)) if at else 0.0, eff_t, animate_atmosphere,
+                                           bool(rabbit and show_rabbit and herald))
+        cat = cat_scene.draw_list(
             eff_t,
             rabbit[0] if rabbit and show_rabbit and herald else None,
             (act["rabbit"]["x"], rabbit_scene.guard_gaze(*rabbit)[2]) if act and act["rabbit"] else None,
-        ), sprite_tint)
+            shelter,
+        )
+        behind = cat_scene.behind_railing(shelter)
+        self._draw_balcony(at, trumpeter, sprite_tint, cat if behind else [])
+        if not behind:
+            self._draw_quads(cat, sprite_tint)
 
         # 6. Fireflies
         if show_fireflies and float(at.get("candle_strength", 1.0)) > 0.01:
@@ -1086,7 +1094,7 @@ class GLTowerRenderer:
         # The rope runs off the pulley: its top end is fixed and its length grows
         self._draw_quad(px - 10.0 * k, py, 20.0 * k, ((rabbit_scene.ROPE_GRIP - rabbit_scene.ROPE_HUB_Y) * 173.0 / 151.0 + pull) * k)
 
-    def _draw_balcony(self, at, trumpeter, tint):
+    def _draw_balcony(self, at, trumpeter, tint, cat):
         gl, u = self.gl, self.u
         left, top, width, height = herald_scene.balcony_rect()
         x0, y0 = self._scene_px(left, top)
@@ -1112,6 +1120,7 @@ class GLTowerRenderer:
         layer(0, stone)
         if trumpeter:
             self._draw_quads(herald_scene.draw_list(trumpeter), tint)
+        self._draw_quads(cat, tint)
         layer(1, stone)
         if self._snow_cover > 0.01:
             layer(2, stone, min(1.0, self._snow_cover * 1.2))
