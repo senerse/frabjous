@@ -4,6 +4,8 @@
 
 **Harikalar Diyarı'ndan yaşayan bir masaüstü.** Saat kulesi, iskambil muhafızlar ve Beyaz Tavşan; gökyüzü bulunduğunuz yerin saatine ve havasına göre değişir.
 
+![Açık bir gecede Frabjous](docs/night.jpg)
+
 Frabjous, Şener Seymenoğlu'ndan Linux kullanıcılarına bir hediyedir ve **tamamen ücretsiz, açık kaynaklı** bir yazılımdır. Dileyen herkes kullanabilir, değiştirebilir ve geliştirebilir: [CONTRIBUTING.md](CONTRIBUTING.md) (İngilizce).
 
 - **Fikirler:** Şener Seymenoğlu
@@ -15,6 +17,12 @@ Frabjous, Şener Seymenoğlu'ndan Linux kullanıcılarına bir hediyedir ve **ta
 
 ### Frabjous ne demek?
 Frabjous (okunuşu yaklaşık "frebcıs"): harika, neşe dolu. Lewis Carroll'ın "Jabberwocky" şiiri için uydurduğu bir kelime; şiirdeki "O frabjous day! Callooh! Callay!" sevinç çığlığında geçer.
+
+| | |
+|---|---|
+| ![Balkondaki borazancı](docs/trumpeter.jpg)<br>Balkondaki borazancı | ![Kar ve Kardan Şapkacı](docs/snow.jpg)<br>Kar ve Kardan Şapkacı |
+| ![Akşamüstü fırtınası](docs/storm.jpg)<br>Akşamüstü fırtınası | ![Sabah](docs/morning.jpg)<br>Sabah |
+| ![Yılbaşı](docs/newyear.jpg)<br>Yılbaşı | ![Cadılar Bayramı](docs/halloween.jpg)<br>Cadılar Bayramı |
 
 ## Canlı sahne
 - **Gün döngüsü:** Gerçek güneş/ay konumu ve ay evresi; alacakaranlıkta soluk beliren kraterli ay ve yıldızlar.

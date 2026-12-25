@@ -4,6 +4,8 @@
 
 **A living desktop from Wonderland.** A clock tower, playing-card guards and the White Rabbit, under a sky that follows the time and weather where you are.
 
+![Frabjous on a clear night](docs/night.jpg)
+
 Frabjous is a gift from Şener Seymenoğlu to Linux users. It is **completely free and open source**: use it, change it and build on it as you like. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - **Ideas:** Şener Seymenoğlu
@@ -15,6 +17,12 @@ Frabjous is a gift from Şener Seymenoğlu to Linux users. It is **completely fr
 
 ### What does Frabjous mean?
 Frabjous: wonderful, delightful and full of joy. A word Lewis Carroll made up for his poem "Jabberwocky". It comes from the happy cry "O frabjous day! Callooh! Callay!"
+
+| | |
+|---|---|
+| ![The trumpeter on the balcony](docs/trumpeter.jpg)<br>The trumpeter on the balcony | ![Snow, and the Snow Hatter](docs/snow.jpg)<br>Snow, and the Snow Hatter |
+| ![A storm at dusk](docs/storm.jpg)<br>A storm at dusk | ![Morning](docs/morning.jpg)<br>Morning |
+| ![New Year](docs/newyear.jpg)<br>New Year | ![Halloween](docs/halloween.jpg)<br>Halloween |
 
 ## What you need
 - Python 3.11 or newer, GTK 3 with PyGObject, librsvg and libwnck 3. If something is missing, Frabjous says so and shows the install command for your distribution.
