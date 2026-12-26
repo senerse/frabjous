@@ -54,7 +54,7 @@ bin/frabjous --render-gl-preview out.png --preview-rabbit=-9,-6,0   # sahneden k
 ```
 
 ## Kurulum
-**Debian, Ubuntu, Linux Mint** ve benzerleri (Python 3.11 veya yenisi): `sudo apt install ./frabjous_2.0.1_all.deb` komutundan sonra Frabjous'u uygulama menüsünden başlatın. Otomatik başlatma, sağ tıkla açılan kendi menüsündedir. Kaldırmak için: `sudo apt remove frabjous`.
+**Debian, Ubuntu, Linux Mint** ve benzerleri (Python 3.11 veya yenisi): `sudo apt install ./frabjous_2.0.2_all.deb` komutundan sonra Frabjous'u uygulama menüsünden başlatın. Otomatik başlatma, sağ tıkla açılan kendi menüsündedir. Kaldırmak için: `sudo apt remove frabjous`.
 
 **Diğer dağıtımlar**, kaynak klasöründen: Python 3.11 veya yenisi, PyGObject ile GTK 3, librsvg ve libwnck 3 gerekir. Eksik varsa Frabjous bunu söyler ve dağıtımınıza uygun kurulum komutunu gösterir. OpenGL 3.2 yoksa daha sade bir sahne çizilir: saat, sarkaç ve simgeler olur, hava ve ziyaretçiler olmaz.
 ```bash
