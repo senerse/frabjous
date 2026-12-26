@@ -33,6 +33,7 @@ from .audio import CHIME_STYLES, ChimePlayer
 from . import i18n
 from .i18n import format_clock_parts, tr
 from .config import (
+    PROJECT_ROOT,
     APP_TITLE,
     DEFAULT_SKY_MASK_PATH,
     SCENE_CLEAN_PATH,
@@ -178,6 +179,12 @@ def load_scene_plate(path, full_w, full_h):
         pb = pb.scale_simple(max(1, int(round(pb.get_width() * k))), max(1, int(round(pb.get_height() * k))),
                              GdkPixbuf.InterpType.BILINEAR)
     return pb
+
+
+def restart_command():
+    """A new instance that takes the place of this one, with the same display options."""
+    kept = [arg for arg in sys.argv[1:] if arg in ("--fullscreen", "--tower", "--glarea", "--cpu")]
+    return [str(PROJECT_ROOT / "bin" / "frabjous"), "--replace", *kept]
 
 
 def render_scene_preview(
@@ -1835,6 +1842,10 @@ class TowerWallpaperWindow(Gtk.Window):
         about_item = Gtk.MenuItem(label=tr("About Frabjous"))
         about_item.connect("activate", self.show_about)
         menu.append(about_item)
+
+        restart_item = Gtk.MenuItem(label=tr("Restart Frabjous"))
+        restart_item.connect("activate", lambda *_: desktop_env.spawn(restart_command()))
+        menu.append(restart_item)
 
         quit_item = Gtk.MenuItem(label=tr("Quit Frabjous"))
         quit_item.connect("activate", lambda *_: Gtk.main_quit())
