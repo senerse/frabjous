@@ -746,17 +746,22 @@ void main() {
             skyBase = draw_moon(suv, skyBase, cloudAlpha, t);
         }
 
-        // 5. Sun: soft disc, warm corona and rays between the clouds
+        // 5. Sun: light is added up unbounded and exposed at the end, so the disc burns out to white
+        // and melts into its own glare. Clouds dim the disc itself but spread its light around it.
         if (uSunIntensity > 0.01) {
             vec2 sd = (suv - uSunPos) * vec2(uAspect, 1.0);
             float sr = length(sd);
-            float occ = clamp(1.0 - cloudAlpha * 0.85, 0.12, 1.0);
-            float rn = ray_noise(sd, 3.0, t * 0.035) * 0.62 + ray_noise(sd, 8.0, -t * 0.045) * 0.38;
-            float rays = smoothstep(0.42, 0.86, rn) * exp(-sr * 2.7) * uGodrayStrength * 0.34;
-            vec3 sun = uSunColor * (exp(-sr * 11.0) * 0.62 + exp(-sr * 3.3) * 0.30) * uSunIntensity * occ;
-            sun += uSunColor * rays * (0.55 + 0.45 * occ);
-            sun += mix(uSunColor, vec3(1.0, 0.99, 0.94), 0.8) * smoothstep(0.046, 0.030, sr) * 1.15 * uSunIntensity * occ;
-            skyBase = 1.0 - (1.0 - clamp(skyBase, 0.0, 1.0)) * (1.0 - clamp(sun, 0.0, 0.98));
+            float through = exp(-cloudAlpha * 3.4);
+            float veil = smoothstep(0.35, 0.95, uCloudDensity);      // overcast: no outline, only a bright patch
+            float disc = smoothstep(0.030, 0.014, sr) * 6.0 * through * (1.0 - veil);
+            float glare = 0.0034 / (sr * sr + 0.0007) * mix(0.35, 1.0, through) * (1.0 - veil);
+            float patchy = (exp(-sr * sr * 420.0) * 2.6 + exp(-sr * 13.0) * 1.5) * veil * (0.30 + 0.70 * through) * (0.75 + 0.50 * cf.y);
+            float haze = exp(-sr * 3.4) * 0.42 * mix(0.70, 1.0, through);
+            float rn = ray_noise(sd, 2.2, t * 0.022) * 0.60 + ray_noise(sd, 5.5, -t * 0.030) * 0.40;
+            float rays = smoothstep(0.36, 0.84, rn) * smoothstep(0.02, 0.12, sr) * exp(-sr * 3.4) * uGodrayStrength * 0.42;
+            vec3 hot = mix(uSunColor, vec3(1.0, 0.97, 0.90), 0.45);
+            vec3 sun = (hot * (disc + glare + patchy) + uSunColor * haze) * uSunIntensity + uSunColor * rays * (0.45 + 0.55 * through);
+            skyBase = 1.0 - (1.0 - clamp(skyBase, 0.0, 1.0)) * exp(-sun);
         }
 
         // 6. Lightning: lights the clouds from within, then the fork strikes
