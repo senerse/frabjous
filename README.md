@@ -4,13 +4,15 @@
 
 **A living desktop from Wonderland.** A clock tower, playing-card guards and the White Rabbit, under a sky that follows the time and weather where you are.
 
+**[Download the latest release](https://github.com/senerse/frabjous/releases/latest)**
+
 ![Frabjous on a clear night](docs/night.jpg)
 
 Frabjous is a gift from Şener Seymenoğlu to Linux users. It is **completely free and open source**: use it, change it and build on it as you like. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - **Ideas:** Şener Seymenoğlu
 - **Main artwork:** Made with Gemini Neon
-- **Finishing:** Done with Claude Opus 5.6
+- **Code:** Written with the help of Claude
 - **Links:** [YouTube](https://www.youtube.com/@sener.seymenoglu) · [Instagram](https://www.instagram.com/sener.se/)
 - **Weather data:** Open-Meteo.com (CC BY 4.0)
 - **License:** [MIT](LICENSE)
@@ -42,6 +44,8 @@ Frabjous: wonderful, delightful and full of joy. A word Lewis Carroll made up fo
 
 **Any distribution**, from the source folder:
 ```bash
+git clone https://github.com/senerse/frabjous.git
+cd frabjous
 ./scripts/install.sh              # menu entry, start at login, still wallpaper
 bin/frabjous --replace            # start it now
 ./scripts/install.sh --uninstall  # remove those and put your old wallpaper back

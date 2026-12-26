@@ -4,13 +4,15 @@
 
 **Harikalar Diyarı'ndan yaşayan bir masaüstü.** Saat kulesi, iskambil muhafızlar ve Beyaz Tavşan; gökyüzü bulunduğunuz yerin saatine ve havasına göre değişir.
 
+**[Son sürümü indirin](https://github.com/senerse/frabjous/releases/latest)**
+
 ![Açık bir gecede Frabjous](docs/night.jpg)
 
 Frabjous, Şener Seymenoğlu'ndan Linux kullanıcılarına bir hediyedir ve **tamamen ücretsiz, açık kaynaklı** bir yazılımdır. Dileyen herkes kullanabilir, değiştirebilir ve geliştirebilir: [CONTRIBUTING.md](CONTRIBUTING.md) (İngilizce).
 
 - **Fikirler:** Şener Seymenoğlu
 - **Ana görsel:** Gemini Neon ile üretildi
-- **Son aşamalar:** Claude Opus 5.6 ile yapıldı
+- **Kod:** Claude'un yardımıyla yazıldı
 - **Bağlantılar:** [YouTube](https://www.youtube.com/@sener.seymenoglu) · [Instagram](https://www.instagram.com/sener.se/)
 - **Hava verisi:** Open-Meteo.com (CC BY 4.0)
 - **Lisans:** [MIT](LICENSE)
@@ -23,6 +25,28 @@ Frabjous (okunuşu yaklaşık "frebcıs"): harika, neşe dolu. Lewis Carroll'ın
 | ![Balkondaki borazancı](docs/trumpeter.jpg)<br>Balkondaki borazancı | ![Kar ve Kardan Şapkacı](docs/snow.jpg)<br>Kar ve Kardan Şapkacı |
 | ![Akşamüstü fırtınası](docs/storm.jpg)<br>Akşamüstü fırtınası | ![Sabah](docs/morning.jpg)<br>Sabah |
 | ![Yılbaşı](docs/newyear.jpg)<br>Yılbaşı | ![Cadılar Bayramı](docs/halloween.jpg)<br>Cadılar Bayramı |
+
+## Kurulum
+**Debian, Ubuntu, Linux Mint** ve benzerleri (Python 3.11 veya yenisi): `sudo apt install ./frabjous_2.0.2_all.deb` komutundan sonra Frabjous'u uygulama menüsünden başlatın. Otomatik başlatma, sağ tıkla açılan kendi menüsündedir. Kaldırmak için: `sudo apt remove frabjous`.
+
+**Diğer dağıtımlar**, kaynak klasöründen: Python 3.11 veya yenisi, PyGObject ile GTK 3, librsvg ve libwnck 3 gerekir. Eksik varsa Frabjous bunu söyler ve dağıtımınıza uygun kurulum komutunu gösterir. OpenGL 3.2 yoksa daha sade bir sahne çizilir: saat, sarkaç ve simgeler olur, hava ve ziyaretçiler olmaz.
+```bash
+git clone https://github.com/senerse/frabjous.git
+cd frabjous
+./scripts/install.sh              # menü kısayolu, otomatik başlatma, durağan duvar kâğıdı
+./scripts/install.sh --uninstall  # bunları kaldırır, eski duvar kâğıdınızı geri koyar
+```
+`--no-autostart` veya `--no-wallpaper` ile ilgili adım atlanır. Bu yolda yönetici yetkisi gerekmez; ev klasörünüzün dışına hiçbir şey yazılmaz.
+
+**Ekranlar:** Her ekran oranına uyar, resim hiç esnetilmez. Dik ve dar ekranlarda yanlar, geniş ekranlarda yolun alt kısmı kırpılır. Çözünürlük, ölçek ve panel değişikliklerini izler. Birden çok monitörde ana monitörü kaplar.
+
+| Masaüstü | Durum |
+|---|---|
+| XFCE (X11) | Burada geliştirildi, her gün kullanılıyor |
+| Openbox ve benzeri basit X11 pencere yöneticileri | Sanal ekranda açılıp doğru çizdi |
+| GNOME, KDE Plasma, Cinnamon, MATE, LXQt, LXDE | Bunlara göre yazıldı ama **henüz denenmedi** |
+| Bunların Wayland oturumları | XWayland üzerinden çalışır, **henüz denenmedi**; kesirli ölçekte hafif yumuşak görünebilir |
+| Sway, Hyprland gibi döşemeli Wayland masaüstleri | Desteklenmez: pencereyi arkada tutamazlar |
 
 ## Canlı sahne
 - **Gün döngüsü:** Gerçek güneş/ay konumu ve ay evresi; alacakaranlıkta soluk beliren kraterli ay ve yıldızlar.
@@ -52,26 +76,6 @@ bin/frabjous --replace --rabbit   # açılışta tavşan sahnesini oynat
 bin/frabjous --render-gl-preview out.png --time-mode night --weather-mode snow
 bin/frabjous --render-gl-preview out.png --preview-rabbit=-9,-6,0   # sahneden kareler
 ```
-
-## Kurulum
-**Debian, Ubuntu, Linux Mint** ve benzerleri (Python 3.11 veya yenisi): `sudo apt install ./frabjous_2.0.2_all.deb` komutundan sonra Frabjous'u uygulama menüsünden başlatın. Otomatik başlatma, sağ tıkla açılan kendi menüsündedir. Kaldırmak için: `sudo apt remove frabjous`.
-
-**Diğer dağıtımlar**, kaynak klasöründen: Python 3.11 veya yenisi, PyGObject ile GTK 3, librsvg ve libwnck 3 gerekir. Eksik varsa Frabjous bunu söyler ve dağıtımınıza uygun kurulum komutunu gösterir. OpenGL 3.2 yoksa daha sade bir sahne çizilir: saat, sarkaç ve simgeler olur, hava ve ziyaretçiler olmaz.
-```bash
-./scripts/install.sh              # menü kısayolu, otomatik başlatma, durağan duvar kâğıdı
-./scripts/install.sh --uninstall  # bunları kaldırır, eski duvar kâğıdınızı geri koyar
-```
-`--no-autostart` veya `--no-wallpaper` ile ilgili adım atlanır. Bu yolda yönetici yetkisi gerekmez; ev klasörünüzün dışına hiçbir şey yazılmaz.
-
-**Ekranlar:** Her ekran oranına uyar, resim hiç esnetilmez. Dik ve dar ekranlarda yanlar, geniş ekranlarda yolun alt kısmı kırpılır. Çözünürlük, ölçek ve panel değişikliklerini izler. Birden çok monitörde ana monitörü kaplar.
-
-| Masaüstü | Durum |
-|---|---|
-| XFCE (X11) | Burada geliştirildi, her gün kullanılıyor |
-| Openbox ve benzeri basit X11 pencere yöneticileri | Sanal ekranda açılıp doğru çizdi |
-| GNOME, KDE Plasma, Cinnamon, MATE, LXQt, LXDE | Bunlara göre yazıldı ama **henüz denenmedi** |
-| Bunların Wayland oturumları | XWayland üzerinden çalışır, **henüz denenmedi**; kesirli ölçekte hafif yumuşak görünebilir |
-| Sway, Hyprland gibi döşemeli Wayland masaüstleri | Desteklenmez: pencereyi arkada tutamazlar |
 
 ## Sahne varlıklarını yeniden üretme
 `assets/` altındaki maske ve plakalar hazır gelir. Kaynak görsel değişirse

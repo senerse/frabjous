@@ -10,7 +10,7 @@ GIFT = "A gift from Şener Seymenoğlu to Linux users.\nCompletely free and open
 CREDITS = (
     ("Ideas", "Şener Seymenoğlu"),
     ("Main artwork", "Made with Gemini Neon"),
-    ("Finishing", "Done with Claude Opus 5.6"),
+    ("Code", "Written with the help of Claude"),
     ("Weather data", "Open-Meteo.com (CC BY 4.0)"),
     ("License", "MIT"),
 )
