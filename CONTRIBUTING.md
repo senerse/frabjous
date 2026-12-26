@@ -49,10 +49,10 @@ The language appears in the menu by itself. In code, wrap every text people see 
 ## Add a holiday
 Dates and countries are in `holiday.py`: national days in `NATIONAL`, the Turkish ones in `TURKISH_DAYS`, and the rest in `festival_on`. Decorations are drawn by `scripts/build_festival.py` and placed by `festival.py`.
 
+Holidays that involve killing animals or other violence are left out on purpose.
+
 ## Making a release
 Set the version in `pyproject.toml`, commit, then run `python3 scripts/build_package.py`. The Debian package and the source archive appear in `dist/`.
-
-Holidays that involve killing animals or other violence are left out on purpose.
 
 ## Only add what you may share
 - Add only code, pictures, sounds and fonts that you made yourself or whose license allows sharing under MIT. Name the source and its license in the pull request.
