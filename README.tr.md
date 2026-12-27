@@ -69,7 +69,7 @@ cd frabjous
 - **Güvenli başlatıcılar:** Masaüstündeki güvenilir işaretli olmayan başlatıcılar çalışmadan önce sorar.
 
 ### Diller
-**Diller (24):** Almanca, Arapça, Çekçe, Çince (Basitleştirilmiş ve Geleneksel), Endonezce, Felemenkçe, Fransızca, Hintçe, İngilizce, İspanyolca, İsveççe, İtalyanca, Japonca, Korece, Lehçe, Macarca, Portekizce, Romence, Rusça, Türkçe, Ukraynaca, Vietnamca ve Yunanca.
+Almanca, Arapça, Çekçe, Çince (Basitleştirilmiş ve Geleneksel), Endonezce, Felemenkçe, Fransızca, Hintçe, İngilizce, İspanyolca, İsveççe, İtalyanca, Japonca, Korece, Lehçe, Macarca, Portekizce, Romence, Rusça, Türkçe, Ukraynaca, Vietnamca ve Yunanca.
 
 Frabjous bilgisayarın dilinde açılır; o dilde çeviri yoksa İngilizce kullanılır. Dil sağ tık menüsünden değiştirilebilir. İngilizce ve Türkçe dışındaki çeviriler Claude'un yardımıyla yazıldı ve henüz ana dili o olan biri tarafından okunmadı; düzeltmelere açığız. [Düzeltmek veya yeni dil eklemek](CONTRIBUTING.md#add-a-language) için tek dosya yeter. Çince, Japonca ve Korece için bu harfleri içeren bir yazı tipi gerekir, örneğin `fonts-noto-cjk`.
 
