@@ -66,7 +66,9 @@ class TestFrabjousCore(unittest.TestCase):
 
     def test_language_choice(self):
         for env, expected in (({"LANG": "tr_TR.UTF-8"}, "tr"), ({"LANG": "en_GB.UTF-8"}, "en"), ({"LANG": "xx_XX"}, "en"),
-                              ({"LANG": "C"}, "en"), ({}, "en"), ({"LANG": "tr_TR.UTF-8", "LC_ALL": "en_US.UTF-8"}, "en")):
+                              ({"LANG": "C"}, "en"), ({}, "en"), ({"LANG": "de_AT.UTF-8@euro"}, "de"), ({"LANG": "pt_BR.UTF-8"}, "pt"),
+                              ({"LANG": "zh_CN.UTF-8"}, "zh_CN"), ({"LANG": "zh_SG.UTF-8"}, "zh_CN"), ({"LANG": "zh_TW.UTF-8"}, "zh_TW"),
+                              ({"LANG": "zh_HK.UTF-8"}, "zh_TW"), ({"LANG": "tr_TR.UTF-8", "LC_ALL": "en_US.UTF-8"}, "en")):
             with mock.patch.dict("os.environ", env, clear=True):
                 self.assertEqual(i18n.set_language("auto"), expected, env)
                 self.assertEqual(i18n.set_language("tr"), "tr")
@@ -78,19 +80,66 @@ class TestFrabjousCore(unittest.TestCase):
                 save_config({**DEFAULT_CONFIG, "language": saved}, path)
                 self.assertEqual(load_config(path)["language"], loaded)
 
+    def test_dates_follow_the_grammar_of_the_language(self):
+        when = datetime(2026, 12, 7)
+        for code, date, heading in (("pl", "7 grudnia 2026", "grudzień 2026"), ("ru", "7 декабря 2026", "декабрь 2026"),
+                                    ("cs", "7. prosince 2026", "prosinec 2026"), ("hu", "2026. december 7.", "2026. december"),
+                                    ("es", "7 de diciembre de 2026", "diciembre de 2026"), ("ja", "2026年12月7日", "2026年12月")):
+            i18n.set_language(code)
+            self.assertEqual((format_clock_parts(when)["date_str"], i18n.month_heading(2026, 12)), (date, heading), code)
+        i18n.set_language("el")
+        self.assertEqual(format_clock_parts(when)["weekday_upper"], "ΔΕΥΤΕΡΑ")
+        self.assertFalse(i18n.is_rtl())
+        i18n.set_language("ar")
+        self.assertTrue(i18n.is_rtl())
+
+    def test_menu_entry_in_every_language(self):
+        from gi.repository import GLib
+        from frabjous.config import desktop_entry
+        text = desktop_entry(["--replace"])
+        keys = GLib.KeyFile()
+        keys.load_from_data(text, len(text.encode()), GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+        for code in i18n.available():
+            if code != "en":
+                for key in ("Comment", "GenericName"):
+                    self.assertTrue(keys.get_string("Desktop Entry", f"{key}[{code}]"), (key, code))
+
+    def test_parchment_fits_in_every_language(self):
+        """Nothing on the parchment runs over its edge, whatever the language, day, weather or greeting."""
+        from frabjous import atmosphere, holiday
+        from frabjous.layers import build_date_plaque_svg
+
+        def edges(svg):
+            pb = render_svg_to_pixbuf(svg, 560, 344)
+            pixels, stride = pb.get_pixels(), pb.get_rowstride()
+            columns = [x for x in range(560) if any(pixels[x * 4 + 3::stride])]
+            return columns[0] / 2, columns[-1] / 2
+
+        for code in i18n.available():
+            i18n.set_language(code)
+            dates = [format_clock_parts(datetime(2026, 9, 21 + n)) for n in range(7)]
+            dates += [holiday.dress_parts(format_clock_parts(d), d, holiday.Festival("newyear", "TR"))
+                      for d in (datetime(2027, 1, 1), datetime(2026, 12, 31, 0, 1))]
+            for n, parts in enumerate(dates):
+                for label in atmosphere.CONDITION_NAMES.values() if n in (0, 8) else ("Clear",):
+                    weather = {"icon": "rain", "temp": "-12°", "label": i18n.tr(label), "city": "Alanya"}
+                    left, right = edges(build_date_plaque_svg(parts, weather=weather))
+                    self.assertGreater(left, 6, (code, parts, label))
+                    self.assertLess(right, 274, (code, parts, label))
+
     def test_every_text_is_translated(self):
         """Every interface text is in every language file, with the same placeholders and nothing left over."""
         import ast
         import json
 
         from frabjous import about, atmosphere, audio, config, herald, holiday, weather
-        used = {about.TAGLINE, about.MEANING, about.GIFT, *atmosphere.CONDITION_NAMES.values(), *holiday.COUNTRIES.values()}
+        used = {about.TAGLINE, about.MEANING, about.GIFT, "Living Wallpaper", *atmosphere.CONDITION_NAMES.values(), *holiday.COUNTRIES.values()}
         used |= {text for pair in about.CREDITS for text in pair}
         for table in (atmosphere.TIME_MODES, weather.WEATHER_MODES, audio.CHIME_STYLES, herald.HOUR_SCENES, holiday.HOLIDAY_MODES):
             used |= {label for _key, label in table}
         used |= {label for label, _volume in config.VOLUMES} | {title for _theme, title, _fw in holiday.TURKISH_DAYS.values()}
         used |= {"Morning", "Noon", "Evening", "Night", "Partly Cloudy", "Overcast", "Eve of the Feast", "Sugar Feast", "Eid al-Fitr",
-                 "St. Patrick's Day", "New Year's Eve", "Happy Easter", "not found"}
+                 "St. Patrick's Day", "New Year's Eve", "Happy Easter", "Diwali", "not found"}
         for path in (PROJECT_ROOT / "src" / "frabjous").glob("*.py"):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr":
@@ -104,6 +153,10 @@ class TestFrabjousCore(unittest.TestCase):
             self.assertEqual(used - set(strings) - same_everywhere, set(), path.name)
             self.assertEqual(set(strings) - used, set(), path.name)
             self.assertEqual([len(data[k]) for k in ("months", "weekdays", "weekdays_short")], [12, 7, 7])
+            if not re.search("[a-z]", "".join(data["months"] + data["weekdays"])):     # another alphabet: nothing may stay in Latin letters
+                self.assertEqual(used - set(strings) - {"MIT", "Open-Meteo.com (CC BY 4.0)", "Şener Seymenoğlu"}, set(), path.name)
+            for key, count in (("months_in_date", 12), ("weekdays_upper", 7)):
+                self.assertEqual(len(data.get(key, [0] * count)), count, path.name)
             for english, other in strings.items():
                 self.assertTrue(other.strip(), english)
                 self.assertEqual(sorted(re.findall(r"{\w+}", english)), sorted(re.findall(r"{\w+}", other)), english)

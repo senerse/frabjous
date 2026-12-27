@@ -2,6 +2,12 @@
 
 To add a language, copy locales/tr.json to locales/<code>.json (for example de.json) and translate the values.
 It then shows up in the menu by itself. Texts missing from a file fall back to English.
+
+Optional keys, for languages that need them:
+  weekdays_upper   capitals, where plain upper-casing is wrong
+  months_in_date   month names as written after a day number, where the grammar changes them
+  month_year       heading of the calendar
+  rtl              true for languages written from right to left
 """
 
 from __future__ import annotations
@@ -18,9 +24,13 @@ ENGLISH = {
     "weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
     "weekdays_short": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "date": "{day} {month} {year}",
+    "month_year": "{month} {year}",
     "week": "Week {week}",
     "strings": {},
 }
+
+# Regions that read the other written form of a language
+REGIONS = {"zh": "zh_CN", "zh_HK": "zh_TW", "zh_MO": "zh_TW", "zh_HANT": "zh_TW"}
 
 _code = None
 _data = ENGLISH
@@ -42,8 +52,14 @@ def system_language() -> str:
     for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
         value = os.environ.get(var)
         if value:
-            code = value.split(".")[0].split("_")[0].lower()
-            return code if code in available() else "en"
+            language, _, region = value.split(".")[0].split("@")[0].partition("_")
+            language = language.lower()
+            full = f"{language}_{region.upper()}"
+            names = available()
+            for code in (full, REGIONS.get(full), language, REGIONS.get(language)):
+                if code in names:
+                    return code
+            return "en"
     return "en"
 
 
@@ -72,8 +88,24 @@ def language() -> str:
     return _code
 
 
-def month_names() -> list[str]:
-    return _active()["months"]
+def is_rtl() -> bool:
+    return bool(_active().get("rtl"))
+
+
+def month_heading(year: int, month: int) -> str:
+    data = _active()
+    return data["month_year"].format(month=data["months"][month - 1], year=year)
+
+
+def in_every_language(text: str) -> dict[str, str]:
+    """Language code -> translation of one text, for the menu entry."""
+    found = {}
+    for code in available():
+        if code != "en":
+            strings = json.loads((LOCALE_DIR / f"{code}.json").read_text(encoding="utf-8")).get("strings", {})
+            if strings.get(text):
+                found[code] = strings[text]
+    return found
 
 
 def weekday_names_short() -> list[str]:
@@ -91,11 +123,12 @@ def format_clock_parts(dt) -> dict[str, str]:
     data = _active()
     day = data["weekdays"][dt.weekday()]
     upper = data.get("weekdays_upper")
+    months = data.get("months_in_date") or data["months"]
     return {
         "time_24": f"{dt.hour:02d}:{dt.minute:02d}",
         "seconds": f"{dt.second:02d}",
         "weekday": day,
         "weekday_upper": upper[dt.weekday()] if upper else day.upper(),
-        "date_str": data["date"].format(day=dt.day, month=data["months"][dt.month - 1], year=dt.year),
+        "date_str": data["date"].format(day=dt.day, month=months[dt.month - 1], year=dt.year),
         "week_str": data["week"].format(week=dt.isocalendar().week),
     }

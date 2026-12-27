@@ -1,12 +1,15 @@
 """Vector SVG layers for the clock tower (dial with hands, pendulum, arch mask, date plaque)."""
 
 import math
+import unicodedata
 from xml.sax.saxutils import escape as xml_escape
 
 import gi
 
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import GdkPixbuf, GLib  # noqa: E402
+gi.require_version("Pango", "1.0")
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import GdkPixbuf, GLib, Pango, PangoCairo  # noqa: E402
 
 from .rabbit import ROPE_HUB_Y, ROPE_TOP, ROPE_X
 
@@ -380,20 +383,53 @@ def build_signature_scroll_svg():
 </svg>'''
 
 
+def _text_width(text):
+    """Length of a text in average Latin letters: Chinese, Japanese and Korean ones are about twice as wide, vowel marks have no width."""
+    return sum(0 if unicodedata.category(c) == "Mn" else 1.8 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
+
+
+def _fit(text, size, room, family, weight, spacing=0.0):
+    """The font size, made smaller if the text would be wider than the room it has. Measured with the fonts of this computer."""
+    layout = Pango.Layout.new(PangoCairo.FontMap.get_default().create_context())
+    font = Pango.FontDescription()
+    font.set_family(family)
+    font.set_weight(Pango.Weight(weight))
+    font.set_absolute_size(100 * Pango.SCALE)
+    layout.set_font_description(font)
+    layout.set_text(text, -1)
+    width = layout.get_size()[0] / Pango.SCALE * size / 100 + spacing * len(text)
+    return round(size * min(1.0, room / max(1.0, width)), 1)
+
+
+def _plaque_text(text):
+    """Escaped for SVG; Arabic and Hebrew are marked so that numbers and words keep their right-to-left order."""
+    rtl = any(unicodedata.bidirectional(c) in ("R", "AL") for c in text)
+    return xml_escape(f"\u202b{text}\u202c" if rtl else text)
+
+
 def build_date_plaque_svg(parts, show_subline=True, subline_override=None, weather=None):
     """Writes the day, the date and a clear weather section on the lengthened parchment."""
-    weekday_txt = xml_escape(parts["weekday_upper"])
-    date_txt = xml_escape(parts["date_str"])
-    date_size = 34 if len(parts["date_str"]) <= 14 else round(min(29.0, 448 / len(parts["date_str"])), 1)
+    weekday_txt = _plaque_text(parts["weekday_upper"])
+    date_txt = _plaque_text(parts["date_str"])
+    sans, serif = "Inter, Noto Sans, sans-serif", "Noto Serif Display, URW Bookman, DejaVu Serif, serif"
+    date_len = _text_width(parts["date_str"])
+    date_size = 34 if date_len <= 14 else round(min(29.0, 448 / date_len), 1)
+    date_size = _fit(parts["date_str"], date_size, 256, serif, 700)
+    # Letters that join up (Arabic, Devanagari) must not be spaced out
+    joined = any("\u0590" <= c <= "\u0dff" for c in parts["weekday_upper"])
+    weekday_size = _fit(parts["weekday_upper"], 17, 240, sans, 800, 0 if joined else 3.2)
+    spacing = 0 if joined else round(3.2 * weekday_size / 17, 2)
 
     sub_svg = ""
     if show_subline and weather is not None:
         temp = xml_escape(weather.get("temp") or "")
-        label = xml_escape(weather.get("label") or "")
+        label = weather.get("label") or ""
         meta = parts.get("meta") or " · ".join(t for t in (weather.get("city") or "", parts["time_24"]) if t)
-        meta_size = max(8.5, min(15.5, 214 / max(1, len(meta))))
-        label_size = min(19.5, 180 / max(1, len(label)))
+        meta_size = max(8.5, min(15.5, 214 / max(1, _text_width(meta))))
+        label_size = min(19.5, 180 / max(1, _text_width(label)))
         text_x = 160 if temp else 116
+        label_size = _fit(label, label_size, 270 - text_x, "DejaVu Serif, URW Bookman, Noto Serif, serif", 700)
+        meta_size = _fit(meta, meta_size, 270 - text_x, sans, 700)
         temp_svg = (
             f'<text x="88" y="144" font-family="Noto Serif Display, URW Bookman, DejaVu Serif, serif" '
             f'font-size="38" font-weight="700" fill="#1d110a">{temp}</text>' if temp else ""
@@ -404,22 +440,22 @@ def build_date_plaque_svg(parts, show_subline=True, subline_override=None, weath
   <g transform="translate(63, 130) scale(1.02)">{_weather_icon_svg(weather.get("icon"))}</g>
   {temp_svg}
   <text x="{text_x}" y="127" font-family="DejaVu Serif, URW Bookman, Noto Serif, serif"
-        font-size="{label_size:.1f}" font-weight="700" fill="#682018">{label}</text>
+        font-size="{label_size:.1f}" font-weight="700" fill="#682018">{_plaque_text(label)}</text>
   <text x="{text_x}" y="147" font-family="Inter, Noto Sans, sans-serif" font-size="{meta_size:.1f}"
-        font-weight="700" fill="#4a2c17">{xml_escape(meta)}</text>"""
+        font-weight="700" fill="#4a2c17">{_plaque_text(meta)}</text>"""
     elif show_subline:
         sub_source = subline_override if subline_override else f"{parts['time_24']}  •  {parts['week_str']}"
-        sub_size = 15 if len(sub_source) > 24 else 18
+        sub_size = _fit(sub_source, 15 if _text_width(sub_source) > 24 else 18, 250, sans, 700)
         sub_svg = (
             f'<text x="140" y="130" text-anchor="middle" font-family="Inter, Noto Sans, sans-serif" '
-            f'font-size="{sub_size}" font-weight="700" fill="#4a2c17">{xml_escape(sub_source)}</text>'
+            f'font-size="{sub_size}" font-weight="700" fill="#4a2c17">{_plaque_text(sub_source)}</text>'
         )
 
     shift = 0 if show_subline else 26
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 172">
   <text x="140" y="{28 + shift}" text-anchor="middle"
-        font-family="Inter, Noto Sans, sans-serif" font-size="17"
-        font-weight="800" letter-spacing="3.2" fill="#682018">{weekday_txt}</text>
+        font-family="Inter, Noto Sans, sans-serif" font-size="{weekday_size}"
+        font-weight="800" letter-spacing="{spacing}" fill="#682018">{weekday_txt}</text>
   <line x1="48" y1="{37 + shift}" x2="232" y2="{37 + shift}" stroke="#6c4d2d" stroke-width="1.4" opacity="0.48"/>
   <text x="140" y="{72 + shift}" text-anchor="middle"
         font-family="Noto Serif Display, URW Bookman, DejaVu Serif, serif"

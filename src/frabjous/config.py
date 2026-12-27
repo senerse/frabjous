@@ -9,6 +9,7 @@ import re
 import tempfile
 
 from . import i18n
+from .about import TAGLINE
 from .audio import VALID_CHIME_STYLES
 from .holiday import COUNTRIES, HOLIDAY_MODES
 from .paths import cache_dir, config_home
@@ -253,10 +254,8 @@ def desktop_entry(arguments, exec_path=None, extra=(), icon=None):
         "[Desktop Entry]",
         "Type=Application",
         "Name=Frabjous",
-        "GenericName=Living Wallpaper",
-        "GenericName[tr]=Canlı Duvar Kâğıdı",
-        "Comment=A living desktop from Wonderland",
-        "Comment[tr]=Harikalar Diyarı'ndan yaşayan bir masaüstü",
+        *(line for key, text in (("GenericName", "Living Wallpaper"), ("Comment", TAGLINE)) for line in (
+            f"{key}={text}", *(f"{key}[{code}]={other}" for code, other in i18n.in_every_language(text).items()))),
         f"Exec={command}",
         "TryExec=" + program.replace("\\", "\\\\"),       # the entry goes quiet if Frabjous is removed
         f"Icon={icon}",

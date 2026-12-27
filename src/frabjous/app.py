@@ -335,6 +335,12 @@ window.calendar-popup {
 """
 
 
+def use_language(choice):
+    """Switch the texts and, for right-to-left languages, the side menus and cards start from."""
+    i18n.set_language(choice)
+    Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL if i18n.is_rtl() else Gtk.TextDirection.LTR)
+
+
 class CardPopup(Gtk.Window):
     """Shared frameless card window for the calendar and the about text; closes when you click outside it."""
 
@@ -445,7 +451,7 @@ class CalendarPopup(CardPopup):
 
     def _show_month(self, year, month):
         self.year, self.month = year, month
-        self.heading.set_text(f"{i18n.month_names()[month - 1]} {year}")
+        self.heading.set_text(i18n.month_heading(year, month))
         for child in self.grid.get_children():
             child.destroy()
         for col, name in enumerate(i18n.weekday_names_short(), 1):
@@ -509,7 +515,7 @@ class TowerWallpaperWindow(Gtk.Window):
     def __init__(self, fullscreen=None, calibrate=False, force_cpu=False, force_glarea=False, print_renderer=False):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.config = load_config()
-        i18n.set_language(self.config["language"])
+        use_language(self.config["language"])
         self.scene = load_scene()
         self.fullscreen_mode = True
         self.calibrate_mode = bool(calibrate)
@@ -2133,7 +2139,7 @@ class TowerWallpaperWindow(Gtk.Window):
         if widget.get_active() and self.config.get(key) != value:
             self.config[key] = value
             if key == "language":                           # pop-up cards are rebuilt in the new language
-                i18n.set_language(value)
+                use_language(value)
                 for popup in (self._calendar_popup, self._about_popup):
                     if popup is not None:
                         popup.destroy()
