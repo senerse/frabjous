@@ -4,6 +4,8 @@
 
 **A living desktop from Wonderland.** A clock tower, playing-card guards and the White Rabbit, under a sky that follows the time and weather where you are.
 
+[Available in 24 languages.](#languages)
+
 **[Download the latest release](https://github.com/senerse/frabjous/releases/latest)**
 
 ![Frabjous on a clear night](docs/night.jpg)
@@ -68,6 +70,7 @@ Add `--no-autostart` or `--no-wallpaper` to leave a part out. This way needs no 
 
 Everything is set from the right-click menu, under **Frabjous**.
 
+### Languages
 **Languages (24):** Arabic, Chinese (Simplified and Traditional), Czech, Dutch, English, French, German, Greek, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Romanian, Russian, Spanish, Swedish, Turkish, Ukrainian and Vietnamese.
 
 Frabjous follows your computer's language and uses English when it has no translation for it. You can change it in the menu. Except for English and Turkish, the translations were written with the help of Claude and have not been read by native speakers yet: corrections are very welcome. [Correcting or adding a language](CONTRIBUTING.md#add-a-language) takes one file. Chinese, Japanese and Korean need a font that has their letters, such as `fonts-noto-cjk`.
