@@ -1,7 +1,5 @@
 # Frabjous
 
-[English](README.md) · **Türkçe**
-
 **Harikalar Diyarı'ndan yaşayan bir masaüstü.** Saat kulesi, iskambil muhafızlar ve Beyaz Tavşan; gökyüzü bulunduğunuz yerin saatine ve havasına göre değişir.
 
 [24 dilde kullanılabilir.](#diller)

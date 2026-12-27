@@ -1,7 +1,5 @@
 # Frabjous
 
-**English** · [Türkçe](README.tr.md)
-
 **A living desktop from Wonderland.** A clock tower, playing-card guards and the White Rabbit, under a sky that follows the time and weather where you are.
 
 [Available in 24 languages.](#languages)
