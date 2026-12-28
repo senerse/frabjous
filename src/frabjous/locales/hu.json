@@ -157,7 +157,6 @@
     "Pakistan": "Pakisztán",
     "Vietnam": "Vietnám",
     "Türkiye": "Törökország",
-    "Frabjous Calendar": "Frabjous-naptár",
     "Today": "Ma",
     "Close": "Bezárás",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Kalibrálás: Tab (elem kiválasztása) • Nyilak (mozgatás) • S (mentés) • Esc (kilépés)",
@@ -275,6 +274,14 @@
     "Volume: {level}": "Hangerő: {level}",
     "Automatic ({name})": "Automatikus ({name})",
     "New file name from the template '{name}':": "Az új fájl neve a(z) „{name}” sablonból:",
-    "Language": "Nyelv"
+    "Language": "Nyelv",
+    "Feels like {temp}": "Hőérzet {temp}",
+    "Humidity": "Páratartalom",
+    "Wind": "Szél",
+    "Sunrise": "Napkelte",
+    "Sunset": "Napnyugta",
+    "Updated {time}": "Frissítve {time}",
+    "The forecast has not arrived yet": "Az előrejelzés még nem érkezett meg",
+    "{speed} km/h": "{speed} km/h"
   }
 }

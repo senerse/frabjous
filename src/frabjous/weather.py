@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta, timezone
 import json
 import math
 from pathlib import Path
@@ -88,6 +89,16 @@ class WeatherData:
     sunset: str = ""
     updated_ts: float = 0.0
     source: str = "fallback"
+    feels_c: float | None = None
+    humidity: float | None = None
+    hours: list = field(default_factory=list)     # the next day: [local time, °C, WMO code, chance of rain %, is it day]
+    days: list = field(default_factory=list)      # the next week: [date, WMO code, highest °C, lowest °C, chance of rain %]
+
+    def local_now(self) -> datetime:
+        """The time at the place of the weather, which may not be the computer's."""
+        if self.utc_offset_seconds is None:
+            return datetime.now()
+        return (datetime.now(timezone.utc) + timedelta(seconds=self.utc_offset_seconds)).replace(tzinfo=None)
 
     def summary_text(self) -> str:
         parts = []
@@ -113,12 +124,39 @@ def _text(value, limit: int = 48) -> str:
     return "".join(ch for ch in str(value or "") if ch.isprintable())[:limit].strip()
 
 
+def _rows(rows, limit: int, *ranges) -> list:
+    """Forecast rows with a real date or time in front and only plausible numbers after it; a row without a temperature is left out."""
+    good = []
+    for row in rows[:limit] if isinstance(rows, list) else ():
+        try:
+            when, *values = row
+            datetime.fromisoformat(when)
+        except (TypeError, ValueError):
+            continue
+        values = [_number(v, *span) for v, span in zip(values, ranges)]
+        if len(values) == len(ranges) and all(v is not None for v, span in zip(values, ranges) if span == _TEMP):
+            good.append([when, *values])
+    return good
+
+
+def _table(block, *names) -> list:
+    """Open-Meteo sends one list per quantity; here they become rows."""
+    columns = [block.get(name) for name in names] if isinstance(block, dict) else []
+    return [list(row) for row in zip(*columns)] if columns and all(isinstance(c, list) for c in columns) else []
+
+
+_TEMP, _CODE, _PERCENT, _FLAG = (-95.0, 65.0), (0, 99), (0.0, 100.0), (0, 1)
+
+
 def _checked(data: WeatherData) -> WeatherData:
     """Keep only plausible values, whatever the source."""
     data.city, data.timezone = _text(data.city), _text(data.timezone, 64)
     data.lat = _number(data.lat, -90.0, 90.0) or 0.0
     data.lon = _number(data.lon, -180.0, 180.0) or 0.0
-    data.temp_c = _number(data.temp_c, -95.0, 65.0)
+    data.temp_c, data.feels_c = _number(data.temp_c, *_TEMP), _number(data.feels_c, -120.0, 80.0)
+    data.humidity = _number(data.humidity, *_PERCENT)
+    data.hours = _rows(data.hours, 48, _TEMP, _CODE, _PERCENT, _FLAG)
+    data.days = _rows(data.days, 7, _CODE, _TEMP, _TEMP, _PERCENT)
     data.wind_kmh = _number(data.wind_kmh, 0.0, 450.0)
     cloud = _number(data.cloud_cover, 0.0, 1.0)
     data.cloud_cover = 0.2 if cloud is None else cloud
@@ -222,9 +260,11 @@ class WeatherService:
                 {
                     "latitude": f"{lat:.2f}",
                     "longitude": f"{lon:.2f}",
-                    "current": "temperature_2m,weather_code,cloud_cover,is_day,wind_speed_10m",
-                    "daily": "sunrise,sunset",
-                    "forecast_days": 1,
+                    "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,cloud_cover,is_day,wind_speed_10m",
+                    "hourly": "temperature_2m,weather_code,precipitation_probability,is_day",
+                    "daily": "sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+                    "forecast_days": 7,
+                    "forecast_hours": 30,
                     "timezone": "auto",
                 }
             )
@@ -256,6 +296,10 @@ class WeatherService:
                 sunset=str(sunsets[0]) if sunsets else "",
                 updated_ts=time.time(),
                 source="open-meteo",
+                feels_c=cur.get("apparent_temperature"),
+                humidity=cur.get("relative_humidity_2m"),
+                hours=_table(payload.get("hourly"), "time", "temperature_2m", "weather_code", "precipitation_probability", "is_day"),
+                days=_table(daily, "time", "weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_probability_max"),
             ))
         except Exception:
             # Secondary no-key fallback via wttr.in
@@ -304,14 +348,14 @@ class WeatherService:
         with self._lock:
             if self._fetching:
                 return
-            needs_solar_upgrade = (
+            needs_upgrade = (                          # a file kept by an older version
                 self._data is not None
                 and self._data.source == "open-meteo"
-                and (not self._data.sunrise or self._data.utc_offset_seconds is None)
+                and (not self._data.sunrise or not self._data.days or self._data.utc_offset_seconds is None)
             )
             if (
                 not force
-                and not needs_solar_upgrade
+                and not needs_upgrade
                 and self._data is not None
                 and (time.time() - self._data.updated_ts) < REFRESH_INTERVAL_SEC
             ):

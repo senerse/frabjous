@@ -157,7 +157,6 @@
     "Pakistan": "باكستان",
     "Vietnam": "فيتنام",
     "Türkiye": "تركيا",
-    "Frabjous Calendar": "تقويم Frabjous",
     "Today": "اليوم",
     "Close": "إغلاق",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "المعايرة: Tab (اختيار العنصر) • الأسهم (تحريك) • S (حفظ) • Esc (خروج)",
@@ -275,6 +274,14 @@
     "Volume: {level}": "مستوى الصوت: {level}",
     "Automatic ({name})": "تلقائي ({name})",
     "New file name from the template '{name}':": "اسم الملف الجديد من القالب «{name}»:",
-    "Language": "اللغة"
+    "Language": "اللغة",
+    "Feels like {temp}": "كأنها {temp}",
+    "Humidity": "الرطوبة",
+    "Wind": "الرياح",
+    "Sunrise": "الشروق",
+    "Sunset": "الغروب",
+    "Updated {time}": "آخر تحديث {time}",
+    "The forecast has not arrived yet": "لم تصل توقعات الطقس بعد",
+    "{speed} km/h": "{speed} كم/س"
   }
 }

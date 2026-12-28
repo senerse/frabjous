@@ -157,7 +157,6 @@
     "Pakistan": "パキスタン",
     "Vietnam": "ベトナム",
     "Türkiye": "トルコ",
-    "Frabjous Calendar": "Frabjous カレンダー",
     "Today": "今日",
     "Close": "閉じる",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "位置合わせ: Tab（項目を選択） • 矢印キー（移動） • S（保存） • Esc（終了）",
@@ -275,6 +274,14 @@
     "Volume: {level}": "音量: {level}",
     "Automatic ({name})": "自動（{name}）",
     "New file name from the template '{name}':": "テンプレート「{name}」から作る新しいファイルの名前:",
-    "Language": "言語"
+    "Language": "言語",
+    "Feels like {temp}": "体感 {temp}",
+    "Humidity": "湿度",
+    "Wind": "風",
+    "Sunrise": "日の出",
+    "Sunset": "日の入り",
+    "Updated {time}": "{time} 更新",
+    "The forecast has not arrived yet": "予報はまだ届いていません",
+    "{speed} km/h": "{speed} km/h"
   }
 }

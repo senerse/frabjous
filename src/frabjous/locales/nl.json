@@ -156,7 +156,6 @@
     "Pakistan": "Pakistan",
     "Vietnam": "Vietnam",
     "Türkiye": "Turkije",
-    "Frabjous Calendar": "Frabjous-kalender",
     "Today": "Vandaag",
     "Close": "Sluiten",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Kalibratie: Tab (onderdeel kiezen) • Pijltjestoetsen (verplaatsen) • S (opslaan) • Esc (stoppen)",
@@ -274,6 +273,14 @@
     "Volume: {level}": "Volume: {level}",
     "Automatic ({name})": "Automatisch ({name})",
     "New file name from the template '{name}':": "Naam van het nieuwe bestand op basis van sjabloon ‘{name}’:",
-    "Language": "Taal"
+    "Language": "Taal",
+    "Feels like {temp}": "Voelt als {temp}",
+    "Humidity": "Luchtvochtigheid",
+    "Wind": "Wind",
+    "Sunrise": "Zonsopkomst",
+    "Sunset": "Zonsondergang",
+    "Updated {time}": "Bijgewerkt {time}",
+    "The forecast has not arrived yet": "De verwachting is er nog niet",
+    "{speed} km/h": "{speed} km/u"
   }
 }

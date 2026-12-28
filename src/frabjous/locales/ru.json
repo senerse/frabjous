@@ -157,7 +157,6 @@
     "Pakistan": "Пакистан",
     "Vietnam": "Вьетнам",
     "Türkiye": "Турция",
-    "Frabjous Calendar": "Календарь Frabjous",
     "Today": "Сегодня",
     "Close": "Закрыть",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Калибровка: Tab (выбрать элемент) • Стрелки (переместить) • S (сохранить) • Esc (выйти)",
@@ -275,6 +274,14 @@
     "Volume: {level}": "Громкость: {level}",
     "Automatic ({name})": "Автоматически ({name})",
     "New file name from the template '{name}':": "Имя нового файла по шаблону «{name}»:",
-    "Language": "Язык"
+    "Language": "Язык",
+    "Feels like {temp}": "Ощущается как {temp}",
+    "Humidity": "Влажность",
+    "Wind": "Ветер",
+    "Sunrise": "Восход",
+    "Sunset": "Закат",
+    "Updated {time}": "Обновлено в {time}",
+    "The forecast has not arrived yet": "Прогноз ещё не получен",
+    "{speed} km/h": "{speed} км/ч"
   }
 }

@@ -156,7 +156,6 @@
     "Pakistan": "Pakistan",
     "Vietnam": "Viêt Nam",
     "Türkiye": "Turquie",
-    "Frabjous Calendar": "Calendrier Frabjous",
     "Today": "Aujourd’hui",
     "Close": "Fermer",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Calibrage : Tab (choisir l’élément) • Flèches (déplacer) • S (enregistrer) • Échap (quitter)",
@@ -274,6 +273,14 @@
     "Volume: {level}": "Volume : {level}",
     "Automatic ({name})": "Automatique ({name})",
     "New file name from the template '{name}':": "Nom du nouveau fichier d’après le modèle « {name} » :",
-    "Language": "Langue"
+    "Language": "Langue",
+    "Feels like {temp}": "Ressenti {temp}",
+    "Humidity": "Humidité",
+    "Wind": "Vent",
+    "Sunrise": "Lever du soleil",
+    "Sunset": "Coucher du soleil",
+    "Updated {time}": "Mis à jour à {time}",
+    "The forecast has not arrived yet": "Les prévisions ne sont pas encore arrivées",
+    "{speed} km/h": "{speed} km/h"
   }
 }

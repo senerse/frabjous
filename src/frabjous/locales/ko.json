@@ -157,7 +157,6 @@
     "Pakistan": "파키스탄",
     "Vietnam": "베트남",
     "Türkiye": "튀르키예",
-    "Frabjous Calendar": "Frabjous 달력",
     "Today": "오늘",
     "Close": "닫기",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "보정: Tab(항목 선택) • 화살표 키(이동) • S(저장) • Esc(종료)",
@@ -275,6 +274,14 @@
     "Volume: {level}": "음량: {level}",
     "Automatic ({name})": "자동({name})",
     "New file name from the template '{name}':": "'{name}' 템플릿으로 만들 새 파일 이름:",
-    "Language": "언어"
+    "Language": "언어",
+    "Feels like {temp}": "체감 {temp}",
+    "Humidity": "습도",
+    "Wind": "바람",
+    "Sunrise": "일출",
+    "Sunset": "일몰",
+    "Updated {time}": "{time} 업데이트",
+    "The forecast has not arrived yet": "예보가 아직 도착하지 않았습니다",
+    "{speed} km/h": "{speed} km/h"
   }
 }

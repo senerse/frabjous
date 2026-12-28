@@ -156,7 +156,6 @@
     "Pakistan": "Pakistan",
     "Vietnam": "Vietnam",
     "Türkiye": "Turki",
-    "Frabjous Calendar": "Kalender Frabjous",
     "Today": "Hari ini",
     "Close": "Tutup",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Kalibrasi: Tab (pilih item) • Tombol panah (geser) • S (simpan) • Esc (keluar)",
@@ -274,6 +273,14 @@
     "Volume: {level}": "Volume suara: {level}",
     "Automatic ({name})": "Otomatis ({name})",
     "New file name from the template '{name}':": "Nama berkas baru dari templat “{name}”:",
-    "Language": "Bahasa"
+    "Language": "Bahasa",
+    "Feels like {temp}": "Terasa {temp}",
+    "Humidity": "Kelembapan",
+    "Wind": "Angin",
+    "Sunrise": "Matahari terbit",
+    "Sunset": "Matahari terbenam",
+    "Updated {time}": "Diperbarui {time}",
+    "The forecast has not arrived yet": "Prakiraan cuaca belum tiba",
+    "{speed} km/h": "{speed} km/jam"
   }
 }

@@ -350,6 +350,7 @@ def _weather_icon_svg(kind):
                 '<path d="M 13 -12 l 1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4 Z" fill="#9a5410"/>',
         "cloudy": '<circle cx="8" cy="-9" r="8" fill="#e9a02c" stroke="#7a420e" stroke-width="1.8"/>'
                   + cloud.format(fill="#d9cdb8"),
+        "overcast": f'<g transform="translate(0,2)">{cloud.format(fill="#bdb6ae")}</g>',
         "rain": f'<g transform="translate(0,-5)">{cloud.format(fill="#a9b3bf")}</g>'
                 '<g stroke="#2f5f91" stroke-width="3" stroke-linecap="round">'
                 '<path d="M -9 9 l -3 8 M 1 9 l -3 8 M 11 9 l -3 8"/></g>',

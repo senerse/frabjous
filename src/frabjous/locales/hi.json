@@ -156,7 +156,6 @@
     "Pakistan": "पाकिस्तान",
     "Vietnam": "वियतनाम",
     "Türkiye": "तुर्किये",
-    "Frabjous Calendar": "Frabjous कैलेंडर",
     "Today": "आज",
     "Close": "बंद करें",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "अंशांकन: Tab (आइटम चुनें) • तीर कुंजियाँ (खिसकाएँ) • S (सहेजें) • Esc (बाहर निकलें)",
@@ -274,6 +273,14 @@
     "Volume: {level}": "आवाज़: {level}",
     "Automatic ({name})": "स्वचालित ({name})",
     "New file name from the template '{name}':": "टेम्पलेट '{name}' से नई फ़ाइल का नाम:",
-    "Language": "भाषा"
+    "Language": "भाषा",
+    "Feels like {temp}": "महसूस {temp}",
+    "Humidity": "नमी",
+    "Wind": "हवा",
+    "Sunrise": "सूर्योदय",
+    "Sunset": "सूर्यास्त",
+    "Updated {time}": "अपडेट {time}",
+    "The forecast has not arrived yet": "पूर्वानुमान अभी नहीं आया है",
+    "{speed} km/h": "{speed} किमी/घं"
   }
 }

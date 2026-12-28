@@ -156,7 +156,6 @@
     "Pakistan": "Pakistan",
     "Vietnam": "Vietnam",
     "Türkiye": "Turcia",
-    "Frabjous Calendar": "Calendarul Frabjous",
     "Today": "Astăzi",
     "Close": "Închide",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Calibrare: Tab (alege elementul) • Săgeți (mută) • S (salvează) • Esc (ieșire)",
@@ -274,6 +273,14 @@
     "Volume: {level}": "Volum: {level}",
     "Automatic ({name})": "Automat ({name})",
     "New file name from the template '{name}':": "Numele noului fișier după șablonul „{name}”:",
-    "Language": "Limbă"
+    "Language": "Limbă",
+    "Feels like {temp}": "Se simte ca {temp}",
+    "Humidity": "Umiditate",
+    "Wind": "Vânt",
+    "Sunrise": "Răsărit",
+    "Sunset": "Apus",
+    "Updated {time}": "Actualizat la {time}",
+    "The forecast has not arrived yet": "Prognoza nu a sosit încă",
+    "{speed} km/h": "{speed} km/h"
   }
 }

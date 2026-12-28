@@ -213,6 +213,40 @@ class TestFrabjousCore(unittest.TestCase):
             for text in (*holiday.GREETINGS.values(), *holiday.DAY_GREETINGS.values()):
                 self.assertGreater(_own_layout(i18n.tr(text))[1], 40, (code, text))                                 # large enough to read
 
+    def test_big_parchment(self):
+        """The parchment that comes to the front: its picture, buttons, flight and holidays."""
+        import xml.etree.ElementTree as ET
+        from frabjous import almanac, weather
+        from frabjous.layers import render_svg_to_pixbuf
+        now = datetime(2027, 3, 9, 14, 20)
+        live = weather._checked(weather.WeatherData(
+            city="Llanfairpwllgwyngyllgogerychwyrndrobwllllantysilio", temp_c=-12.4, feels_c=-20, humidity=100, wind_kmh=120, wmo_code=95, source="open-meteo",
+            sunrise="2027-03-09T07:20", sunset="2027-03-09T19:05", updated_ts=1.0,
+            hours=[[f"{datetime.now().year + 1}-03-09T{h:02d}:00", -10 - h, 73, 100, h % 2] for h in range(24)],
+            days=[[f"{datetime.now().year + 1}-03-{9 + d:02d}", 61, 5 + d, -30, 100] for d in range(7)]))
+        self.assertEqual((len(live.hours), len(live.days)), (24, 7))
+        for code in ("en", *sorted(p.stem for p in i18n.LOCALE_DIR.glob("*.json"))):
+            i18n.set_language(code)
+            for forecast in (live, None, weather.WeatherData(temp_c=3.0, source="wttr.in")):
+                ET.fromstring(almanac.build_sheet_svg(now, forecast, 2027, 3, country="TR"))
+        i18n.set_language("en")
+        picture = render_svg_to_pixbuf(almanac.build_sheet_svg(now, live, 2027, 3), 656, 400)
+        self.assertEqual((picture.get_width(), picture.get_height()), (656, 400))
+        self.assertEqual(set(almanac.named_days(2027, 3, "auto", "TR").values()), {"Eve of the Feast", "Sugar Feast"})
+        self.assertEqual(almanac.named_days(2026, 12, "auto", "TR"), {31: "New Year's Eve"})
+        self.assertEqual(almanac.named_days(2026, 12, "off", "TR"), {})
+        for screen in ((1280, 720), (1920, 1080), (3440, 1440), (1080, 1920)):
+            rest = x, y, w, h = almanac.place(*screen)
+            self.assertTrue(x > 0 and y > 0 and x + w < screen[0] and y + h < screen[1], screen)
+            for key, (bx, by, bw, bh) in almanac.BUTTONS.items():
+                self.assertEqual(almanac.button_at(x + (bx + bw / 2) * w / almanac.WIDTH, y + (by + bh / 2) * h / almanac.HEIGHT, rest), key)
+            self.assertEqual((almanac.button_at(x + w * 0.3, y + h * 0.5, rest), almanac.button_at(x - 1, y, rest)), ("sheet", None))
+            home = (screen[0] * 0.45, screen[1] * 0.62, 100.0, 61.0)
+            self.assertEqual(almanac.flight(1.0, home, rest)[0], tuple(map(float, rest)))
+            sizes = [almanac.flight(i / 60, home, rest)[0][2] for i in range(61)]
+            self.assertAlmostEqual(sizes[0], 100.0)
+            self.assertLess(max(b / a for a, b in zip(sizes, sizes[1:])), 1.15)      # no jumps on the way
+
     def test_guard_parts_lie_on_the_picture(self):
         """The puppet of each guard must cover the painted one exactly, by night and by day, or he jumps when he starts to move."""
         from gi.repository import GdkPixbuf
@@ -1248,6 +1282,9 @@ class TestFrabjousCore(unittest.TestCase):
         self.assertTrue(good.city.isprintable())
         self.assertEqual((good.lat, good.lon, good.temp_c, good.wind_kmh, good.wmo_code), (0.0, 0.0, None, None, 0))
         self.assertEqual((good.condition, good.cloud_cover, good.utc_offset_seconds, good.updated_ts), ("clear", 0.2, None, 0.0))
+        rows = [["2026-12-29T02:00", 5.3, 3, None, 0], ["<b>", 5, 3, 0, 0], ["2026-12-29T03:00", "nan", 3, 0, 0], ["2026-12-29T04:00", 5], 7, None]
+        self.assertEqual(weather._checked(weather.WeatherData(hours=rows, days="x")).hours, [["2026-12-29T02:00", 5.3, 3.0, None, 0.0]])
+        self.assertEqual(weather._table({"time": ["a"], "x": None}, "time", "x"), [])
         with self.assertRaises(Exception):
             weather._OnlyHttps().redirect_request(None, None, 302, "", {}, "http://example.com/")
         with mock.patch("urllib.request.OpenerDirector.open") as opened:

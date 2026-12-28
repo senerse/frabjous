@@ -24,6 +24,7 @@ except Exception:
     GdkX11 = None
 
 from . import about
+from . import almanac
 from . import desktop_env
 from . import herald as herald_scene
 from . import holiday as holiday_theme
@@ -251,13 +252,6 @@ window.calendar-popup {
     padding: 14px 16px;
 }
 
-.calendar-title {
-    font-family: "Noto Serif Display", "Inter", serif;
-    font-size: 14px;
-    font-weight: 700;
-    color: #e2bd72;
-}
-
 .about-name {
     font-family: "Noto Serif Display", serif;
     font-size: 34px;
@@ -305,36 +299,6 @@ window.calendar-popup {
     border-color: #fff0c2;
     color: #fff0c2;
 }
-
-.month-text, .month-dim, .month-day {
-    font-family: "Inter", "Noto Sans", sans-serif;
-    font-size: 12px;
-    color: #f7ebd2;
-}
-
-.month-dim {
-    font-size: 10px;
-    color: #a08fbf;
-}
-
-.month-heading {
-    font-weight: 700;
-}
-
-.month-day {
-    padding: 4px 7px;
-    border-radius: 6px;
-}
-
-.month-other {
-    color: rgba(247, 235, 210, 0.32);
-}
-
-.month-today {
-    background-color: #e2bd72;
-    color: #160e24;
-    font-weight: 700;
-}
 """
 
 
@@ -345,11 +309,10 @@ def use_language(choice):
 
 
 class CardPopup(Gtk.Window):
-    """Shared frameless card window for the calendar and the about text; closes when you click outside it."""
+    """Frameless card window in the middle of the screen; closes when you click outside it."""
 
     def __init__(self, title):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
-        self.hidden_at = 0.0
         self.set_title(title)
         self.set_decorated(False)
         self.set_resizable(False)
@@ -372,10 +335,6 @@ class CardPopup(Gtk.Window):
         self.connect("key-press-event", self._on_key)
         self.connect("focus-out-event", lambda *_: (self.hide(), False)[1])
         self.connect("delete-event", lambda *_: (self.hide(), True)[1])
-        self.connect("hide", self._on_hide)
-
-    def _on_hide(self, *_):
-        self.hidden_at = time.monotonic()
 
     def _on_key(self, _w, event):
         if event.keyval == Gdk.KEY_Escape:
@@ -383,97 +342,13 @@ class CardPopup(Gtk.Window):
             return True
         return False
 
-    def show_beside(self, area, workarea):
-        """Opens to the right of area (x, y, w, h), or to its left if there is no room; without area, in the middle of the screen."""
+    def show_centred(self, wa):
         self.card.show_all()
         self.resize(1, 1)
         _, nat = self.get_preferred_size()
-        wa = workarea
-        if area is None:
-            x, y = wa.x + (wa.width - nat.width) // 2, wa.y + (wa.height - nat.height) // 2
-        else:
-            ax, ay, aw, ah = area
-            x = ax + aw + 6 if ax + aw + 6 + nat.width <= wa.x + wa.width else ax - nat.width - 6
-            y = ay + (ah - nat.height) // 2
-        self.move(int(max(wa.x, min(x, wa.x + wa.width - nat.width))), int(max(wa.y, min(y, wa.y + wa.height - nat.height))))
+        self.move(int(wa.x + max(0, wa.width - nat.width) // 2), int(wa.y + max(0, wa.height - nat.height) // 2))
         self.show_all()
         self.present()
-
-
-class CalendarPopup(CardPopup):
-    """Small calendar that opens when the parchment is clicked."""
-
-    def __init__(self):
-        super().__init__(tr("Frabjous Calendar"))
-        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.card.pack_start(header, False, False, 0)
-
-        lbl = Gtk.Label(label=tr("Frabjous Calendar"), xalign=0)
-        lbl.get_style_context().add_class("calendar-title")
-        header.pack_start(lbl, True, True, 0)
-
-        today_btn = Gtk.Button(label=tr("Today"))
-        today_btn.get_style_context().add_class("calendar-today-btn")
-        today_btn.set_relief(Gtk.ReliefStyle.NONE)
-        today_btn.connect("clicked", self.select_today)
-        header.pack_end(today_btn, False, False, 0)
-
-        # Gtk.Calendar reads the month names only once, so they would stay in the old language after a change; hence our own grid.
-        nav = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        self.heading = self._label("", "month-text", "month-heading")
-        for text, months in (("«", -12), ("‹", -1), (None, 0), ("›", 1), ("»", 12)):
-            if text is None:
-                nav.pack_start(self.heading, True, True, 0)
-                continue
-            btn = Gtk.Button(label=text)
-            btn.get_style_context().add_class("calendar-today-btn")
-            btn.set_relief(Gtk.ReliefStyle.NONE)
-            btn.connect("clicked", self._step, months)
-            nav.pack_start(btn, False, False, 0)
-        self.card.pack_start(nav, False, False, 0)
-
-        self.grid = Gtk.Grid(column_spacing=4, row_spacing=2, column_homogeneous=True)
-        self.card.pack_start(self.grid, False, False, 0)
-        self.select_today()
-
-    @staticmethod
-    def _label(text, *css):
-        lbl = Gtk.Label(label=text)
-        for name in css:
-            lbl.get_style_context().add_class(name)
-        return lbl
-
-    def _step(self, _btn, months):
-        total = self.year * 12 + self.month - 1 + months
-        if 12 < total < 9998 * 12:
-            self._show_month(total // 12, total % 12 + 1)
-
-    def select_today(self, *_):
-        now = datetime.now()
-        self._show_month(now.year, now.month)
-
-    def _show_month(self, year, month):
-        self.year, self.month = year, month
-        self.heading.set_text(i18n.month_heading(year, month))
-        for child in self.grid.get_children():
-            child.destroy()
-        for col, name in enumerate(i18n.weekday_names_short(), 1):
-            self.grid.attach(self._label(name, "month-dim"), col, 0, 1, 1)
-        first = datetime(year, month, 1)
-        first -= timedelta(days=first.weekday())
-        today = datetime.now().date()
-        for row in range(6):                                # always six rows, so the card keeps its height from month to month
-            week = first + timedelta(weeks=row)
-            self.grid.attach(self._label(str(week.isocalendar().week), "month-dim"), 0, row + 1, 1, 1)
-            for col in range(7):
-                day = week + timedelta(days=col)
-                css = ["month-day"]
-                if day.month != month:
-                    css.append("month-other")
-                elif day.date() == today:
-                    css.append("month-today")
-                self.grid.attach(self._label(str(day.day), *css), col + 1, row + 1, 1, 1)
-        self.grid.show_all()
 
 
 class AboutPopup(CardPopup):
@@ -539,9 +414,12 @@ class TowerWallpaperWindow(Gtk.Window):
         )
         self._live_weather = self.weather.get_cached()
         self._weather_timer_id = None
-        self._calendar_popup = None
         self._about_popup = None
         self._plaque_hover = False
+        self._sheet_open = False               # the big parchment (almanac.py) is in front, or on its way there
+        self._sheet_moved = (0.0, 0.0)         # when its last flight began, and from where: 0 the tower, 1 the front
+        self._sheet_month = None
+        self._sheet_pb = self._sheet_key = self._sheet_source = None
         self._glx = None
         self._gl_renderer = None
         self._tick_cb_id = None
@@ -583,6 +461,7 @@ class TowerWallpaperWindow(Gtk.Window):
         self._dirty_layout = True
         self._dirty_hands = True
         self._dirty_plaque = True
+        self._dirty_sheet = True
         self._dirty_icons = True
         self._dirty_calib = True
 
@@ -952,6 +831,8 @@ class TowerWallpaperWindow(Gtk.Window):
             self._last_plaque_key = plaque_key
             self._dirty_plaque = True
 
+        self._sync_sheet(now)
+
         # The trumpeter's parchment: the user's own words, a holiday's greeting or, if empty, the original text.
         # It changes ten seconds early, so that it is ready when he unrolls it at midnight
         day = now + timedelta(seconds=10)
@@ -1092,6 +973,9 @@ class TowerWallpaperWindow(Gtk.Window):
         if self._dirty_plaque and self._plaque_pb is not None:
             renderer.upload_pixbuf("plaque", self._plaque_pb, mipmap=False)
             self._dirty_plaque = False
+        if self._dirty_sheet and self._sheet_pb is not None:
+            renderer.upload_pixbuf("sheet", self._sheet_pb, mipmap=True)
+            self._dirty_sheet = False
         if self._dirty_icons:
             if self.icon_manager.hover_pill_pb is not None:
                 renderer.upload_pixbuf("icon_hover", self.icon_manager.hover_pill_pb, mipmap=False)
@@ -1108,6 +992,7 @@ class TowerWallpaperWindow(Gtk.Window):
         self._dirty_layout = True
         self._dirty_hands = True
         self._dirty_plaque = True
+        self._dirty_sheet = True
         self._dirty_icons = True
         self._dirty_calib = True
 
@@ -1210,6 +1095,7 @@ class TowerWallpaperWindow(Gtk.Window):
             holiday=self._festival(now),
             fireworks=self._fireworks_moment(now),
             herald=self._herald_on_stage(),
+            sheet=self._sheet_moment(self._px),
         )
         self._glx.swap_buffers()
 
@@ -1272,6 +1158,7 @@ class TowerWallpaperWindow(Gtk.Window):
             holiday=self._festival(now),
             fireworks=self._fireworks_moment(now),
             herald=self._herald_on_stage(),
+            sheet=self._sheet_moment(self._px),
         )
         return True
 
@@ -1464,6 +1351,13 @@ class TowerWallpaperWindow(Gtk.Window):
                 composite_layer(frame, drag_item.tile_pb, drag_item.x, drag_item.y)
         if self.calibrate_mode and self._calib_pb is not None:
             composite_layer(frame, self._calib_pb, 0, 0)
+        moment = self._sheet_moment(1)
+        if moment is not None and self._sheet_pb is not None:
+            (x, y, w, h), _billow, darkness, _opacity, _brightness = moment
+            shade = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, self._out_w, self._out_h)
+            shade.fill(int(255 * darkness))
+            composite_layer(frame, shade, 0, 0)
+            composite_layer(frame, self._sheet_pb.scale_simple(max(1, round(w)), max(1, round(h)), GdkPixbuf.InterpType.BILINEAR), x, y)
         self.image.set_from_pixbuf(frame)
 
     def _schedule_next_frame(self):
@@ -1511,20 +1405,75 @@ class TowerWallpaperWindow(Gtk.Window):
         return False
 
     def toggle_calendar(self):
-        if self._calendar_popup is None:
-            self._calendar_popup = CalendarPopup()
-        if self._calendar_popup.get_visible():
-            self._calendar_popup.hide()
-        elif time.monotonic() - self._calendar_popup.hidden_at > 0.4:   # the click that closed it must not reopen it
-            px, py = self.get_position()
-            pl = self._layout["plaque"]
-            self._calendar_popup.select_today()
-            self._calendar_popup.show_beside((px + pl["x"], py + pl["y"], pl["w"], pl["h"]), self.get_workarea())
+        """The parchment under the clock flies to the front and unfolds the weather and the calendar, or goes back to the tower."""
+        progress, now = self._sheet_progress(), datetime.now()
+        self._sheet_open = not self._sheet_open
+        if self._sheet_open:
+            self._sheet_month = (now.year, now.month)
+            self._sync_sheet(now)
+            self._trigger_weather_refresh(force=False)      # fetches only if the forecast is old
+        self._sheet_moved = (time.monotonic(), progress)
+        if self._sheet_source is None and not (self._use_gl and self._needs_continuous_gl()):
+            self._sheet_source = GLib.timeout_add(16 if self._use_gl else 50, self._on_sheet_tick)
+
+    def _sheet_progress(self):
+        started, begun = self._sheet_moved
+        gone = time.monotonic() - started
+        if self._sheet_open:
+            return min(1.0, begun + gone / almanac.OPEN_SECONDS)
+        return max(0.0, begun - gone / almanac.CLOSE_SECONDS)
+
+    def _on_sheet_tick(self):
+        """Draws the flight when nothing else keeps the scene moving."""
+        resting = self._sheet_progress() == (1.0 if self._sheet_open else 0.0)
+        self._queue_render_once()
+        if resting:
+            self._sheet_source = None
+        return GLib.SOURCE_REMOVE if resting else GLib.SOURCE_CONTINUE
+
+    def _sheet_moment(self, px):
+        """What the renderer needs to draw the big parchment now, or None while it is on the tower."""
+        progress = self._sheet_progress()
+        if progress <= 0.0:
+            return None
+        w, h, crop = self._out_w * px, self._out_h * px, self._crop
+        x, y, hw, hh = almanac.HOME
+        home = ((x / 2560.0 - crop["x"]) / crop["w"] * w, (y / 1440.0 - crop["y"]) / crop["h"] * h, hw / 2560.0 / crop["w"] * w, hh / 1440.0 / crop["h"] * h)
+        return almanac.flight(progress, home, almanac.place(w, h))
+
+    def _sync_sheet(self, now):
+        """Redraws the big parchment when the month, the day, the hour, the weather or the language has changed."""
+        if not self._sheet_open:
+            return
+        weather = self._live_weather
+        key = (i18n.language(), now.date(), now.hour, self._sheet_month, weather and (weather.updated_ts, weather.city), self._out_w, self._out_h, self._px,
+               self.config["holiday_mode"], self.config["holiday_country"])
+        if key != self._sheet_key:
+            self._sheet_key = key
+            px = self._px if self._use_gl else 1
+            _x, _y, w, h = almanac.place(self._out_w * px, self._out_h * px)
+            self._sheet_pb = render_svg_to_pixbuf(almanac.build_sheet_svg(
+                now, weather, *self._sheet_month, self.config["holiday_mode"], self.config["holiday_country"]), w, h)
+            self._dirty_sheet = True
+
+    def _on_sheet_click(self, x, y):
+        what = almanac.button_at(x, y, almanac.place(self._out_w, self._out_h))
+        if what in (None, "close"):
+            self.toggle_calendar()
+            return
+        now = datetime.now()
+        total = self._sheet_month[0] * 12 + self._sheet_month[1] - 1 + {"year-": -12, "month-": -1, "month+": 1, "year+": 12}.get(what, 0)
+        if what == "today":
+            self._sheet_month = (now.year, now.month)
+        elif 12 < total < 9998 * 12:
+            self._sheet_month = (total // 12, total % 12 + 1)
+        self._sync_sheet(now)
+        self._queue_render_once()
 
     def show_about(self, *_):
         if self._about_popup is None:
             self._about_popup = AboutPopup()
-        self._about_popup.show_beside(None, self.get_workarea())
+        self._about_popup.show_centred(self.get_workarea())
 
     def _on_plaque(self, x, y):
         pl = self._layout["plaque"]
@@ -1539,6 +1488,12 @@ class TowerWallpaperWindow(Gtk.Window):
 
     def _on_button_press(self, _widget, event):
         show_icons = bool(self.config.get("show_desktop_icons", True)) and not self.calibrate_mode
+        if event.button == 1 and time.monotonic() - self._sheet_moved[0] < 0.4:
+            return True      # the second half of a double click must not send the parchment back, or open what lies behind it
+        if event.button == 1 and self._sheet_open:
+            if event.type == Gdk.EventType.BUTTON_PRESS:
+                self._on_sheet_click(event.x, event.y)
+            return True
         if event.button == 1:
             hit = self.icon_manager.hit_test(event.x, event.y) if show_icons else None
             if event.type == Gdk.EventType._2BUTTON_PRESS:
@@ -1588,6 +1543,10 @@ class TowerWallpaperWindow(Gtk.Window):
                 if not self._needs_continuous_gl():
                     self._queue_render_once()
             return True
+        if self._sheet_open:
+            self._hover_icon_key = None
+            self._set_plaque_hover(widget, almanac.button_at(event.x, event.y, almanac.place(self._out_w, self._out_h)) in almanac.BUTTONS)
+            return True
         show_icons = self.config.get("show_desktop_icons", True) and not self.calibrate_mode
         hit = self.icon_manager.hit_test(event.x, event.y) if show_icons else None
         self._set_plaque_hover(widget, hit is None and self._on_plaque(event.x, event.y))
@@ -1625,6 +1584,9 @@ class TowerWallpaperWindow(Gtk.Window):
                 self.set_accept_focus(False)
                 self._apply_layer()
                 self._queue_render_once()
+                return True
+            if self._sheet_open:
+                self.toggle_calendar()
                 return True
             if self._selected_icon_key is not None:
                 self._selected_icon_key = None
@@ -1699,8 +1661,7 @@ class TowerWallpaperWindow(Gtk.Window):
         menu.append(refresh_w_item)
         menu.append(Gtk.SeparatorMenuItem())
 
-        cal_open = self._calendar_popup is not None and self._calendar_popup.get_visible()
-        cal_item = Gtk.MenuItem(label=tr("Hide Calendar") if cal_open else tr("Show Calendar"))
+        cal_item = Gtk.MenuItem(label=tr("Hide Calendar") if self._sheet_open else tr("Show Calendar"))
         cal_item.connect("activate", lambda *_: self.toggle_calendar())
         menu.append(cal_item)
 
@@ -2215,12 +2176,11 @@ class TowerWallpaperWindow(Gtk.Window):
     def _on_choice_selected(self, widget, key, value):
         if widget.get_active() and self.config.get(key) != value:
             self.config[key] = value
-            if key == "language":                           # pop-up cards are rebuilt in the new language
+            if key == "language":                           # the card is rebuilt in the new language
                 use_language(value)
-                for popup in (self._calendar_popup, self._about_popup):
-                    if popup is not None:
-                        popup.destroy()
-                self._calendar_popup = self._about_popup = None
+                if self._about_popup is not None:
+                    self._about_popup.destroy()
+                    self._about_popup = None
                 self._refresh_icons()
             self._cached_atmos_key = None
             save_config(self.config)

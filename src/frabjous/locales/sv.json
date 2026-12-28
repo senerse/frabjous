@@ -156,7 +156,6 @@
     "Pakistan": "Pakistan",
     "Vietnam": "Vietnam",
     "Türkiye": "Turkiet",
-    "Frabjous Calendar": "Frabjous-kalender",
     "Today": "I dag",
     "Close": "Stäng",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Kalibrering: Tabb (välj objekt) • Piltangenter (flytta) • S (spara) • Esc (avsluta)",
@@ -274,6 +273,14 @@
     "Volume: {level}": "Volym: {level}",
     "Automatic ({name})": "Automatiskt ({name})",
     "New file name from the template '{name}':": "Den nya filens namn från mallen ”{name}”:",
-    "Language": "Språk"
+    "Language": "Språk",
+    "Feels like {temp}": "Känns som {temp}",
+    "Humidity": "Luftfuktighet",
+    "Wind": "Vind",
+    "Sunrise": "Soluppgång",
+    "Sunset": "Solnedgång",
+    "Updated {time}": "Uppdaterad {time}",
+    "The forecast has not arrived yet": "Prognosen har inte kommit än",
+    "{speed} km/h": "{speed} km/h"
   }
 }

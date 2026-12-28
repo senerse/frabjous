@@ -388,7 +388,7 @@ class GLTowerRenderer:
 
         names = (
             "bg", "sky_mask", "sky_plate", "scene_day", "guard_rig", "guard_rig_day", "holiday", "holiday_glow", "herald", "scroll", "balcony", "cat", "festival", "festival_glow", *(f"snow_hatter_{i}" for i in range(rabbit_scene.HATTER_STAGES)), "door_frame", "door_leaf", "rope", "bracket", "second", "mask", "pendulum", "glass", "hands",
-            "plaque", "lantern", "firefly", "calib", "icon_hover", "icon_selected", "wall", "fog_mask",
+            "plaque", "lantern", "firefly", "calib", "icon_hover", "icon_selected", "sheet", "wall", "fog_mask",
         )
         tex_arr = (ctypes.c_uint * len(names))()
         gl.glGenTextures(len(names), tex_arr)
@@ -658,6 +658,7 @@ class GLTowerRenderer:
         holiday: holiday_theme.Festival | None = None,
         fireworks: float | None = None,
         herald: bool = False,
+        sheet: tuple | None = None,
     ):
         gl = self.gl
         # Keep float precision in the shader intact over long running times
@@ -1036,6 +1037,9 @@ class GLTowerRenderer:
                     gl.glBindTexture(self.GL_TEXTURE_2D, tid)
                     gl.glDrawArrays(self.GL_TRIANGLE_STRIP, 0, 4)
 
+        if sheet:
+            self._draw_sheet(*sheet)
+
         if show_calib:
             gl.glUseProgram(self.program)
             gl.glBindVertexArray(self.vao)
@@ -1056,6 +1060,48 @@ class GLTowerRenderer:
             x, y, span[0], 0.0, x + w, y, span[1], 0.0, x, y + h, span[0], 1.0, x + w, y + h, span[1], 1.0)
         gl.glBufferSubData(self.GL_ARRAY_BUFFER, 0, ctypes.sizeof(q), q)
         gl.glDrawArrays(self.GL_TRIANGLE_STRIP, 0, 4)
+
+    def _draw_sheet(self, rect, billow, darkness, opacity, brightness):
+        """The big parchment (almanac.py) in front of everything; the scene behind it darkens. In flight it billows like paper."""
+        gl, u = self.gl, self.u
+        x, y, w, h = rect
+        gl.glUseProgram(self.program)
+        gl.glUniform2f(u["uViewSize"], self._view_w, self._view_h)
+        gl.glUniform1i(u["uRotate"], 0)
+        gl.glUniform1i(u["uUseMask"], 0)
+        gl.glUniform1i(u["uTex"], 0)
+        gl.glActiveTexture(self.GL_TEXTURE0)
+        gl.glBindTexture(self.GL_TEXTURE_2D, self.textures["sheet"])
+        gl.glBindVertexArray(self.ff_vao)
+        gl.glBindBuffer(self.GL_ARRAY_BUFFER, self.ff_vbo)
+
+        def strip(x0, x1, top0, bottom0, top1, bottom1, u0, u1, v0=0.0, v1=1.0):
+            q = (ctypes.c_float * 16)(x0, top0, u0, v0, x1, top1, u1, v0, x0, bottom0, u0, v1, x1, bottom1, u1, v1)
+            gl.glBufferSubData(self.GL_ARRAY_BUFFER, 0, ctypes.sizeof(q), q)
+            gl.glDrawArrays(self.GL_TRIANGLE_STRIP, 0, 4)
+
+        def paper(dx, dy):
+            count = 24 if billow > 0.001 else 1
+            for i in range(count):
+                a, b = i / count, (i + 1) / count
+                ha, hb = (h * (1.0 + billow * math.sin(math.pi * t)) for t in (a, b))
+                mid = y + h / 2 + dy
+                strip(x + a * w + dx, x + b * w + dx, mid - ha / 2, mid + ha / 2, mid - hb / 2, mid + hb / 2, a, b)
+
+        # Darkness and shadow are the same picture without light: the middle of the paper is opaque
+        gl.glUniform3f(u["uTint"], 0.0, 0.0, 0.0)
+        gl.glUniform1f(u["uAlpha"], darkness)
+        strip(0.0, self._view_w, 0.0, self._view_h, 0.0, self._view_h, 0.5, 0.5, 0.5, 0.5)
+        gl.glUniform4f(u["uEdge"], 0.0, 0.0, 1.0, 1.0)
+        for step in (1, 2, 3):
+            gl.glUniform1f(u["uAlpha"], 0.16 * opacity)
+            paper(step * 0.004 * w * darkness, step * 0.008 * w * darkness)
+        gl.glUniform3f(u["uTint"], brightness, brightness, brightness)
+        gl.glUniform1f(u["uAlpha"], opacity)
+        paper(0.0, 0.0)
+        gl.glUniform4f(u["uEdge"], -9.0, -9.0, 9.0, 9.0)
+        gl.glUniform3f(u["uTint"], 1.0, 1.0, 1.0)
+        gl.glUniform1f(u["uAlpha"], 1.0)
 
     def _scene_px(self, x, y):
         """Convert a 2560x1440 scene pixel to a viewport pixel."""
@@ -1420,6 +1466,7 @@ class GLTowerRenderer:
         holiday: holiday_theme.Festival | None = None,
         fireworks: float | None = None,
         herald: bool = False,
+        sheet: tuple | None = None,
     ) -> GdkPixbuf.Pixbuf:
         """Render the full GPU pipeline into an FBO and return an upright RGBA Pixbuf."""
         gl = self.gl
@@ -1453,6 +1500,7 @@ class GLTowerRenderer:
             holiday=holiday,
             fireworks=fireworks,
             herald=herald,
+            sheet=sheet,
         )
 
         raw = (ctypes.c_ubyte * (width * height * 4))()

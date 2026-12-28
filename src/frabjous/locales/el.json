@@ -158,7 +158,6 @@
     "Pakistan": "Πακιστάν",
     "Vietnam": "Βιετνάμ",
     "Türkiye": "Τουρκία",
-    "Frabjous Calendar": "Ημερολόγιο Frabjous",
     "Today": "Σήμερα",
     "Close": "Κλείσιμο",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Βαθμονόμηση: Tab (επιλογή στοιχείου) • Βέλη (μετακίνηση) • S (αποθήκευση) • Esc (έξοδος)",
@@ -276,6 +275,14 @@
     "Volume: {level}": "Ένταση: {level}",
     "Automatic ({name})": "Αυτόματα ({name})",
     "New file name from the template '{name}':": "Όνομα νέου αρχείου από το πρότυπο «{name}»:",
-    "Language": "Γλώσσα"
+    "Language": "Γλώσσα",
+    "Feels like {temp}": "Αίσθηση {temp}",
+    "Humidity": "Υγρασία",
+    "Wind": "Άνεμος",
+    "Sunrise": "Ανατολή",
+    "Sunset": "Δύση",
+    "Updated {time}": "Ενημέρωση {time}",
+    "The forecast has not arrived yet": "Η πρόγνωση δεν έχει φτάσει ακόμη",
+    "{speed} km/h": "{speed} χλμ/ώ"
   }
 }

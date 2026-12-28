@@ -157,7 +157,6 @@
     "Pakistan": "巴基斯坦",
     "Vietnam": "越南",
     "Türkiye": "土耳其",
-    "Frabjous Calendar": "Frabjous 日历",
     "Today": "今天",
     "Close": "关闭",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "校准：Tab（选择项目） • 方向键（移动） • S（保存） • Esc（退出）",
@@ -275,6 +274,14 @@
     "Volume: {level}": "音量：{level}",
     "Automatic ({name})": "自动（{name}）",
     "New file name from the template '{name}':": "用模板“{name}”新建的文件名称：",
-    "Language": "语言"
+    "Language": "语言",
+    "Feels like {temp}": "体感 {temp}",
+    "Humidity": "湿度",
+    "Wind": "风速",
+    "Sunrise": "日出",
+    "Sunset": "日落",
+    "Updated {time}": "更新于 {time}",
+    "The forecast has not arrived yet": "天气预报尚未送达",
+    "{speed} km/h": "{speed} 公里/小时"
   }
 }

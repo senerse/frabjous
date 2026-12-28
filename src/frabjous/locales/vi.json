@@ -158,7 +158,6 @@
     "Pakistan": "Pakistan",
     "Vietnam": "Việt Nam",
     "Türkiye": "Thổ Nhĩ Kỳ",
-    "Frabjous Calendar": "Lịch Frabjous",
     "Today": "Hôm nay",
     "Close": "Đóng",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Căn chỉnh: Tab (chọn mục) • Phím mũi tên (di chuyển) • S (lưu) • Esc (thoát)",
@@ -276,6 +275,14 @@
     "Volume: {level}": "Âm lượng: {level}",
     "Automatic ({name})": "Tự động ({name})",
     "New file name from the template '{name}':": "Tên tập tin mới từ mẫu “{name}”:",
-    "Language": "Ngôn ngữ"
+    "Language": "Ngôn ngữ",
+    "Feels like {temp}": "Cảm giác như {temp}",
+    "Humidity": "Độ ẩm",
+    "Wind": "Gió",
+    "Sunrise": "Mặt trời mọc",
+    "Sunset": "Mặt trời lặn",
+    "Updated {time}": "Cập nhật {time}",
+    "The forecast has not arrived yet": "Dự báo chưa đến",
+    "{speed} km/h": "{speed} km/h"
   }
 }

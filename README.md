@@ -62,7 +62,7 @@ Add `--no-autostart` or `--no-wallpaper` to leave a part out. This way needs no 
 - **Snow Hatter:** As snow builds up, a Mad Hatter made of snow rises on the path; he melts when the weather clears.
 - **Holiday themes:** The country is worked out from your computer's time zone, without asking the internet, and the scene dresses itself for that country's holidays: New Year, Halloween, Easter, Lunar New Year, Diwali, Valentine's Day, the Sugar Feast (Eid al-Fitr), Children's Day and national days. You can pick a theme or country yourself, or turn themes off. Dates of moon-based holidays are stored up to 2035 and may differ from the official announcement by a day.
 - **Sounds:** Nine clock chimes, quiet rain and distant thunder.
-- **Parchment:** Date, weather, city and time. Click it for a calendar.
+- **Parchment:** Date, weather, city and time. Click it and it flies to the front and grows, with the weather of the next 24 hours and seven days, and a calendar with your country's holidays.
 - **Desktop icons:** Your desktop folder, home, trash and drives. Launchers that are not marked as trusted ask before they run.
 - **Light on your computer:** Drawing drops to one frame a second while a window hides the scene or the screen is locked, runs at half speed on battery, and slows down by itself on a weak graphics card.
 

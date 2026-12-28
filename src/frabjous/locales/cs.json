@@ -157,7 +157,6 @@
     "Pakistan": "Pákistán",
     "Vietnam": "Vietnam",
     "Türkiye": "Turecko",
-    "Frabjous Calendar": "Kalendář Frabjous",
     "Today": "Dnes",
     "Close": "Zavřít",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Kalibrace: Tab (vybrat prvek) • Šipky (posunout) • S (uložit) • Esc (ukončit)",
@@ -275,6 +274,14 @@
     "Volume: {level}": "Hlasitost: {level}",
     "Automatic ({name})": "Automaticky ({name})",
     "New file name from the template '{name}':": "Název nového souboru ze šablony „{name}“:",
-    "Language": "Jazyk"
+    "Language": "Jazyk",
+    "Feels like {temp}": "Pocitově {temp}",
+    "Humidity": "Vlhkost",
+    "Wind": "Vítr",
+    "Sunrise": "Východ slunce",
+    "Sunset": "Západ slunce",
+    "Updated {time}": "Aktualizováno {time}",
+    "The forecast has not arrived yet": "Předpověď ještě nedorazila",
+    "{speed} km/h": "{speed} km/h"
   }
 }

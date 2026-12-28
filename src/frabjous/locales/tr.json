@@ -144,7 +144,6 @@
     "St. Patrick's Day": "Aziz Patrick Günü",
     "New Year's Eve": "Yeni Yıl Arifesi",
     "Happy Easter": "Mutlu Paskalyalar",
-    "Frabjous Calendar": "Frabjous Takvimi",
     "Today": "Bugün",
     "Close": "Kapat",
     "Calibration: Tab (select item) • Arrow keys (move) • S (save) • Esc (quit)": "Kalibrasyon: Tab (öğe seç) • Yön tuşları (kaydır) • S (kaydet) • Esc (çık)",
@@ -263,6 +262,14 @@
     "Automatic ({name})": "Otomatik ({name})",
     "New file name from the template '{name}':": "'{name}' şablonundan yeni dosya adı:",
     "Language": "Dil",
-    "Living Wallpaper": "Canlı Duvar Kâğıdı"
+    "Living Wallpaper": "Canlı Duvar Kâğıdı",
+    "Feels like {temp}": "Hissedilen {temp}",
+    "Humidity": "Nem",
+    "Wind": "Rüzgâr",
+    "Sunrise": "Gün doğumu",
+    "Sunset": "Gün batımı",
+    "Updated {time}": "Güncellendi: {time}",
+    "The forecast has not arrived yet": "Hava tahmini henüz gelmedi",
+    "{speed} km/h": "{speed} km/sa"
   }
 }
