@@ -31,7 +31,7 @@ Architecture: all
 Maintainer: Şener Seymenoğlu
 Installed-Size: {size}
 Depends: python3 (>= 3.11), python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-wnck-3.0, librsvg2-common, libgl1, libx11-6
-Recommends: pipewire-bin | pulseaudio-utils | alsa-utils, fonts-noto-core | fonts-dejavu-core, gir1.2-rsvg-2.0, xdg-utils
+Recommends: pipewire-bin | pulseaudio-utils | alsa-utils, fonts-noto-core | fonts-dejavu-core, fonts-urw-base35, gir1.2-rsvg-2.0, xdg-utils
 Suggests: fonts-noto-cjk
 Section: x11
 Priority: optional

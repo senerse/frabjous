@@ -363,7 +363,31 @@ def _weather_icon_svg(kind):
     return icons.get(kind, icons["clear"])
 
 
-def build_signature_scroll_svg():
+_SCRIPT = "Z003, URW Chancery L, P052, Noto Serif Display, Noto Serif, DejaVu Serif, serif"
+
+
+def _signature_lines(text):
+    """The three lines of the parchment, centred: the name large and dark, the rest smaller and red."""
+    rows = []
+    for line in text.split("\n"):
+        named = any(name in line for name in ("Şener", "Seymenoğlu"))
+        # The calligraphic font has no Arabic, Asian or Vietnamese letters; those lines are upright serif as a whole
+        script = all(c < "\u0590" for c in line)
+        family = _SCRIPT if script else "Noto Serif Display, Noto Serif, Noto Serif CJK SC, DejaVu Serif, serif"
+        size = _fit(line, 94 if named else 60 if script else 50, 324, family, 500, italic=script)
+        rows.append((line, size, family, "italic" if script else "normal", "#3a1d14" if named else "#9a2a26"))
+    # Capitals rise about 0.68 and tails hang about 0.25 of the font size; what is left of the height goes between the lines
+    top, bottom, out = 30, 274, ""
+    gap = min(22.0, (bottom - top - sum(0.93 * size for _l, size, *_ in rows)) / max(1, len(rows) - 1))
+    y = (top + bottom - sum(0.93 * size for _l, size, *_ in rows) - gap * (len(rows) - 1)) / 2
+    for line, size, family, style, ink in rows:
+        out += (f'<text x="204" y="{y + 0.68 * size:.1f}" text-anchor="middle" font-family="{family}" font-style="{style}" '
+                f'font-weight="500" font-size="{size}" fill="{ink}" stroke="{ink}" stroke-width="1.6">{_plaque_text(line)}</text>\n')
+        y += 0.93 * size + gap
+    return out
+
+
+def build_signature_scroll_svg(text):
     """The signed parchment hanging from the trumpet; top 88% paper, bottom 12% roll (herald.py unrolls it by this ratio)."""
     return '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 408 324">
 <defs>
@@ -373,12 +397,7 @@ def build_signature_scroll_svg():
 </defs>
 <path d="M14 0 H394 L390 60 L395 118 L389 190 L394 286 H14 L19 214 L13 150 L18 80 Z" fill="url(#p)"/>
 <path d="M26 14 H382 V286 H26 Z" fill="none" stroke="#9a2a26" stroke-width="3" opacity=".75"/>
-<g text-anchor="middle" fill="#3a1d14">
-<text x="204" y="78" font-family="Noto Serif, DejaVu Serif, serif" font-style="italic" font-size="50" fill="#9a2a26">by</text>
-<text x="204" y="157" font-family="Noto Serif, DejaVu Serif, serif" font-weight="700" font-size="78">Şener</text>
-<text x="204" y="238" font-family="Noto Serif, DejaVu Serif, serif" font-weight="700" font-size="54">Seymenoğlu</text>
-</g>
-<rect x="10" y="287" width="388" height="35" rx="15" fill="url(#r)"/>
+''' + _signature_lines(text) + '''<rect x="10" y="287" width="388" height="35" rx="15" fill="url(#r)"/>
 <rect x="0" y="291" width="20" height="27" rx="6" fill="url(#g)"/><rect x="388" y="291" width="20" height="27" rx="6" fill="url(#g)"/>
 </svg>'''
 
@@ -388,12 +407,14 @@ def _text_width(text):
     return sum(0 if unicodedata.category(c) == "Mn" else 1.8 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
 
 
-def _fit(text, size, room, family, weight, spacing=0.0):
+def _fit(text, size, room, family, weight, spacing=0.0, italic=False):
     """The font size, made smaller if the text would be wider than the room it has. Measured with the fonts of this computer."""
     layout = Pango.Layout.new(PangoCairo.FontMap.get_default().create_context())
     font = Pango.FontDescription()
     font.set_family(family)
     font.set_weight(Pango.Weight(weight))
+    if italic:
+        font.set_style(Pango.Style.ITALIC)
     font.set_absolute_size(100 * Pango.SCALE)
     layout.set_font_description(font)
     layout.set_text(text, -1)

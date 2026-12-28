@@ -127,13 +127,32 @@ class TestFrabjousCore(unittest.TestCase):
                     self.assertGreater(left, 6, (code, parts, label))
                     self.assertLess(right, 274, (code, parts, label))
 
+    def test_signature_scroll_in_every_language(self):
+        """The parchment says whose gift this is, in English by default, and the lines stay on the paper."""
+        from frabjous import about
+        from frabjous.layers import build_signature_scroll_svg
+        self.addCleanup(i18n.set_language, "en")
+        for code in i18n.available():
+            i18n.set_language(code)
+            text = i18n.tr(about.SCROLL)
+            self.assertEqual(text == about.SCROLL, code == "en", code)
+            self.assertEqual(len(text.split("\n")), 3, code)
+            self.assertIn("Şener\nSeymenoğlu", text, code)
+            svg = build_signature_scroll_svg(text)
+            self.assertEqual(svg.count("<text "), 3, code)
+            rows = [(float(y), float(size)) for y, size in re.findall(r'<text x="204" y="([\d.]+)".*?font-size="([\d.]+)"', svg)]
+            for (y, size), (below, big) in zip(rows, rows[1:]):
+                self.assertGreaterEqual(below - 0.68 * big, y + 0.25 * size - 0.2, code)       # no line touches the next one
+            self.assertGreater(rows[0][0] - 0.68 * rows[0][1], 14, code)
+            self.assertLess(rows[-1][0] + 0.25 * rows[-1][1], 286, code)
+
     def test_every_text_is_translated(self):
         """Every interface text is in every language file, with the same placeholders and nothing left over."""
         import ast
         import json
 
         from frabjous import about, atmosphere, audio, config, herald, holiday, weather
-        used = {about.TAGLINE, about.MEANING, about.GIFT, "Living Wallpaper", *atmosphere.CONDITION_NAMES.values(), *holiday.COUNTRIES.values()}
+        used = {about.TAGLINE, about.MEANING, about.GIFT, about.SCROLL, "Living Wallpaper", *atmosphere.CONDITION_NAMES.values(), *holiday.COUNTRIES.values()}
         used |= {text for pair in about.CREDITS for text in pair}
         for table in (atmosphere.TIME_MODES, weather.WEATHER_MODES, audio.CHIME_STYLES, herald.HOUR_SCENES, holiday.HOLIDAY_MODES):
             used |= {label for _key, label in table}

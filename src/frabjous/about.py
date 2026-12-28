@@ -7,6 +7,8 @@ MEANING = (
     "A word Lewis Carroll made up for his poem \"Jabberwocky\"."
 )
 GIFT = "A gift from Şener Seymenoğlu to Linux users.\nCompletely free and open source."
+# The trumpeter's parchment: three lines; the ones with the name are written larger
+SCROLL = "A gift from\nŞener\nSeymenoğlu"
 CREDITS = (
     ("Ideas", "Şener Seymenoğlu"),
     ("Main artwork", "Made with Gemini Neon"),

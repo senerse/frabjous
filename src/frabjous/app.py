@@ -106,7 +106,7 @@ def upload_scene(renderer, full_w, full_h):
 
 
 def upload_layout(renderer, scene, crop, out_w, out_h):
-    """The parts drawn for this very screen size: the chamber's mask and glass, the pendulum and the lights."""
+    """The parts drawn for this very screen size: the chamber's mask and glass, the pendulum and the lights; also the parchment, in the current language."""
     ch = compute_layout(scene, crop, out_w, out_h)["chamber"]
     for name, build in (("mask", build_chamber_mask_svg), ("glass", build_chamber_glass_svg)):
         renderer.upload_pixbuf(name, render_svg_to_pixbuf(build(scene, crop, out_w, out_h), out_w, out_h))
@@ -114,11 +114,11 @@ def upload_layout(renderer, scene, crop, out_w, out_h):
         build_pendulum_upright_svg(0.0), max(16, ch["pend_w"] * 2.0), max(24, ch["pend_h"] * 2.0)), mipmap=True)
     renderer.upload_pixbuf("lantern", render_svg_to_pixbuf(build_floating_lantern_svg(), 192, 256), mipmap=True)
     renderer.upload_pixbuf("firefly", render_svg_to_pixbuf(build_firefly_glow_svg(), 64, 64))
+    renderer.upload_pixbuf("scroll", render_svg_to_pixbuf(build_signature_scroll_svg(tr(about.SCROLL)), 408, 324), mipmap=True)
 
 
 def upload_guard_rig(renderer):
     """Parts for the New Year decorations, the Snow Hatter and the guard puppets; without the files the guards only blink."""
-    renderer.upload_pixbuf("scroll", render_svg_to_pixbuf(build_signature_scroll_svg(), 408, 324), mipmap=True)
     for name in ("holiday", "holiday_glow", "herald", "balcony", "cat", "festival", "festival_glow"):
         renderer.upload_pixbuf(name, GdkPixbuf.Pixbuf.new_from_file(str(SCENE_DAY_PATH.with_name(f"{name}.png"))), mipmap=True)
     sheet = GdkPixbuf.Pixbuf.new_from_file(str(SCENE_DAY_PATH.with_name("snow_hatter.png")))
@@ -2144,6 +2144,7 @@ class TowerWallpaperWindow(Gtk.Window):
                     if popup is not None:
                         popup.destroy()
                 self._calendar_popup = self._about_popup = None
+                self._dirty_layout = True                   # the trumpeter's parchment
                 self._refresh_icons()
             self._cached_atmos_key = None
             save_config(self.config)
