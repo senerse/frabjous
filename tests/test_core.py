@@ -202,6 +202,12 @@ class TestFrabjousCore(unittest.TestCase):
             self.assertEqual(holiday.greeting("auto", datetime(*day, 12), country), expected, (country, day))
             self.assertEqual(holiday.greeting("off", datetime(*day, 12), country), "")
         self.assertEqual(holiday.greeting("halloween", datetime(2027, 6, 1), "TR"), "Happy Halloween!")             # chosen by hand
+        for when, comes in (((2026, 12, 30, 23, 29), False), ((2026, 12, 30, 23, 59, 47), True), ((2027, 1, 1, 0, 0, 5), True),
+                            ((2027, 1, 1, 23, 0, 11), True), ((2027, 1, 1, 23, 59, 47), False), ((2026, 12, 20, 12), False),
+                            ((2027, 10, 29, 12), True), ((2027, 10, 28, 12), False), ((2027, 6, 1, 12), False)):
+            self.assertEqual(holiday.trumpeter_comes("auto", datetime(*when), "TR"), comes, when)
+            self.assertFalse(holiday.trumpeter_comes("off", datetime(*when), "TR"))
+            self.assertFalse(holiday.trumpeter_comes("newyear", datetime(*when), "TR"))                            # the menu's choice counts
         for code in i18n.available():
             i18n.set_language(code)
             for text in (*holiday.GREETINGS.values(), *holiday.DAY_GREETINGS.values()):

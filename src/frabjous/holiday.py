@@ -210,12 +210,22 @@ def current(mode: str, now: datetime, country: str = "auto") -> Festival | None:
     return festival_on(now.date(), code)
 
 
+def is_the_day(fest: Festival | None, now: datetime) -> bool:
+    """Is it the holiday itself or its eve? Not while only the decorations are up."""
+    return fest is not None and bool(fest.title or (fest.theme == "newyear" and (now.month, now.day) in ((12, 31), (1, 1))))
+
+
+def trumpeter_comes(mode: str, now: datetime, country: str = "auto") -> bool:
+    """On a holiday the trumpeter takes the rabbit's place, to bring the greeting. The scene belongs to the nearest hour, so the
+    one at midnight goes by the new day. A theme chosen by hand may stay for months: there the user's choice of scene counts."""
+    hour = now + timedelta(minutes=30)
+    return mode == "auto" and is_the_day(current(mode, hour, country), hour)
+
+
 def greeting(mode: str, now: datetime, country: str = "auto") -> str:
     """The trumpeter's greeting: on the day itself and its eve, not while only the decorations are up. Always for a theme chosen by hand."""
     fest = current(mode, now, country)
-    if fest is None:
-        return ""
-    if mode not in THEMES and not fest.title and not (fest.theme == "newyear" and (now.month, now.day) in ((12, 31), (1, 1))):
+    if fest is None or (mode not in THEMES and not is_the_day(fest, now)):
         return ""
     return tr(DAY_GREETINGS.get(fest.title) or GREETINGS[fest.theme])
 

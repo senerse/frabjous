@@ -1000,15 +1000,22 @@ class TowerWallpaperWindow(Gtk.Window):
 
     def _herald_on_stage(self):
         """Is the scene now playing (or due on the hour) the trumpeter's?"""
-        scene = self._rabbit_preview[3] if self._rabbit_preview is not None else self.config["hour_scene"]
+        scene = self._rabbit_preview[3] if self._rabbit_preview is not None else self._hour_scene()
         return scene == herald_scene.STYLE
+
+    def _hour_scene(self):
+        """The scene of the nearest hour: the one chosen in the menu, but on a holiday the trumpeter."""
+        if self.config["hour_scene"] != herald_scene.STYLE and holiday_theme.trumpeter_comes(
+                self.config["holiday_mode"], datetime.now(), self.config["holiday_country"]):
+            return herald_scene.STYLE
+        return self.config["hour_scene"]
 
     def _hour_style(self):
         return herald_scene.STYLE if self._herald_on_stage() else self.config["chime_style"]
 
     def play_hour_scene(self, scene=None):
         """From the menu: play the hourly scene (rabbit or trumpeter) from the start without changing the setting."""
-        scene = scene or self.config["hour_scene"]
+        scene = scene or self._hour_scene()
         strikes = 2 if self.config["chime_count"] else 0
         style = herald_scene.STYLE if scene == herald_scene.STYLE else self.config["chime_style"]
         self.chimer.prepare("hour_chime", volume=self.config["volume"], strikes=strikes, style=style)
