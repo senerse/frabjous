@@ -34,6 +34,24 @@ THEMES = {
     "hearts": "Valentine's Day",
 }
 HOLIDAY_MODES = (("auto", "Automatic (by date and country)"), ("off", "Off"), *THEMES.items())
+# What the trumpeter's parchment says on the day, by theme; days with a name of their own come first
+GREETINGS = {
+    "newyear": "Happy New Year!",
+    "sugar": "Happy Eid!",
+    "children": "Happy Children's Day!",
+    "national": "Happy National Day!",
+    "halloween": "Happy Halloween!",
+    "easter": "Happy Easter!",
+    "lunar": "Happy Lunar New Year!",
+    "diwali": "Happy Diwali!",
+    "hearts": "Happy Valentine's Day!",
+}
+DAY_GREETINGS = {
+    "Youth Day": "Happy Youth Day!",
+    "Victory Day": "Happy Victory Day!",
+    "Republic Day": "Happy Republic Day!",
+    "St. Patrick's Day": "Happy St. Patrick's Day!",
+}
 REGION = (730.0, 520.0, 1100.0, 570.0)   # place of the New Year decoration texture in the 2560x1440 scene
 FIREWORKS_SECONDS = 600.0
 PREVIEW_SECONDS = 45.0
@@ -190,6 +208,16 @@ def current(mode: str, now: datetime, country: str = "auto") -> Festival | None:
     if mode in THEMES:
         return Festival(mode, code)
     return festival_on(now.date(), code)
+
+
+def greeting(mode: str, now: datetime, country: str = "auto") -> str:
+    """The trumpeter's greeting: on the day itself and its eve, not while only the decorations are up. Always for a theme chosen by hand."""
+    fest = current(mode, now, country)
+    if fest is None:
+        return ""
+    if mode not in THEMES and not fest.title and not (fest.theme == "newyear" and (now.month, now.day) in ((12, 31), (1, 1))):
+        return ""
+    return tr(DAY_GREETINGS.get(fest.title) or GREETINGS[fest.theme])
 
 
 def fireworks_elapsed(now: datetime, fest: Festival | None = None) -> float | None:

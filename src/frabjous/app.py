@@ -576,6 +576,8 @@ class TowerWallpaperWindow(Gtk.Window):
         self._pend_cpu_cache = {}
         self._last_hands_key = None
         self._last_plaque_key = None
+        self._scroll_key = None
+        self._scroll_text = ""
 
         self._dirty_scene = True
         self._dirty_layout = True
@@ -950,6 +952,16 @@ class TowerWallpaperWindow(Gtk.Window):
             self._last_plaque_key = plaque_key
             self._dirty_plaque = True
 
+        # The trumpeter's parchment: the user's own words, a holiday's greeting or, if empty, the original text.
+        # It changes ten seconds early, so that it is ready when he unrolls it at midnight
+        day = now + timedelta(seconds=10)
+        scroll_key = (i18n.language(), self.config["scroll_text"], self.config["holiday_mode"], self.config["holiday_country"], day.date())
+        if scroll_key != self._scroll_key:
+            self._scroll_key = scroll_key
+            self._scroll_text = self.config["scroll_text"] or holiday_theme.greeting(
+                self.config["holiday_mode"], day, self.config["holiday_country"])
+            self._dirty_layout = True
+
     def _fireworks_moment(self, now):
         """Elapsed time of the fireworks show, or None; can be previewed from the menu."""
         if self._fireworks_preview is not None:
@@ -1065,7 +1077,7 @@ class TowerWallpaperWindow(Gtk.Window):
             upload_scene(renderer, self._gl_layout["full_w"], self._gl_layout["full_h"])
             self._dirty_scene = False
         if self._dirty_layout:
-            upload_layout(renderer, self.scene, self._crop, self._out_w * self._px, self._out_h * self._px, self.config["scroll_text"])
+            upload_layout(renderer, self.scene, self._crop, self._out_w * self._px, self._out_h * self._px, self._scroll_text)
             self._dirty_layout = False
         if self._dirty_hands and self._hands_pb is not None:
             renderer.upload_pixbuf("hands", self._hands_pb, mipmap=False)
@@ -2065,7 +2077,7 @@ class TowerWallpaperWindow(Gtk.Window):
 
     def _change_scroll_text(self, *_):
         """Asks what the trumpeter's parchment should say, then plays the scene to show it."""
-        original = tr(about.SCROLL)
+        shown = self._scroll_text or tr(about.SCROLL)
         dialog = Gtk.Dialog(title=tr("Change Parchment Text...").rstrip("."))
         dialog.set_keep_above(True)
         dialog.set_position(Gtk.WindowPosition.CENTER)
@@ -2082,7 +2094,7 @@ class TowerWallpaperWindow(Gtk.Window):
         for margin in (view.set_left_margin, view.set_right_margin, view.set_top_margin, view.set_bottom_margin):
             margin(8)
         text = view.get_buffer()
-        text.set_text(self.config["scroll_text"] or original)
+        text.set_text(shown)
         text.select_range(text.get_start_iter(), text.get_end_iter())
 
         def keep_short():
@@ -2104,13 +2116,13 @@ class TowerWallpaperWindow(Gtk.Window):
         answer = dialog.run()
         words = clean_scroll_text(text.get_text(text.get_start_iter(), text.get_end_iter(), False))
         dialog.destroy()
-        if answer == Gtk.ResponseType.REJECT or words == original:
-            words = ""                                      # the original text follows the language
+        if answer == Gtk.ResponseType.REJECT or (words == shown and not self.config["scroll_text"]) or words == tr(about.SCROLL):
+            words = ""                                      # the original text follows the language and the holidays
         elif answer != Gtk.ResponseType.OK:
             return
         self.config["scroll_text"] = words
         save_config(self.config)
-        self._dirty_layout = True
+        self._sync_time_layers(datetime.now())
         self._queue_render_once()
         self.play_hour_scene(herald_scene.STYLE)
 
@@ -2202,7 +2214,6 @@ class TowerWallpaperWindow(Gtk.Window):
                     if popup is not None:
                         popup.destroy()
                 self._calendar_popup = self._about_popup = None
-                self._dirty_layout = True                   # the trumpeter's parchment
                 self._refresh_icons()
             self._cached_atmos_key = None
             save_config(self.config)
@@ -2266,6 +2277,7 @@ def render_gl_preview(
     parts = format_clock_parts(now)
     holiday = holiday_theme.current("newyear" if holiday_mode == "on" else holiday_mode, now, holiday_country)
     parts = holiday_theme.dress_parts(parts, now, holiday)
+    greeting = holiday_theme.greeting("newyear" if holiday_mode == "on" else holiday_mode, now, holiday_country)
     atmos = compute_atmosphere(now, time_mode=time_mode, weather_mode=weather_mode, live_weather=live_weather)
 
     d = layout["dial"]
@@ -2286,7 +2298,7 @@ def render_gl_preview(
         renderer = GLTowerRenderer()
         renderer.set_geometry(width, height, layout, (crop["x"], crop["y"], crop["w"], crop["h"]))
         upload_scene(renderer, *full)
-        upload_layout(renderer, scene, crop, width, height)
+        upload_layout(renderer, scene, crop, width, height, greeting)
         renderer.upload_pixbuf("hands", hands_pb)
         renderer.upload_pixbuf("plaque", plaque_pb)
         out = Path(out_path)

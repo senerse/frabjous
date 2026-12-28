@@ -183,6 +183,30 @@ class TestFrabjousCore(unittest.TestCase):
         self.assertEqual(_own_layout("Merhaba")[3], 244)                          # a short text leaves the parchment as it is
         self.assertGreater(_own_layout("çok uzun bir yazı " * 6)[3], 400)          # a long one makes it longer
 
+    def test_holiday_greeting(self):
+        """On a holiday the parchment greets the day; not while only the decorations are up, and not with the themes off."""
+        from frabjous import holiday
+        from frabjous.layers import _own_layout
+        self.addCleanup(i18n.set_language, "en")
+        i18n.set_language("en")
+        self.assertEqual(set(holiday.GREETINGS), set(holiday.THEMES))
+        for country, day, expected in (
+            ("TR", (2026, 12, 30), ""), ("TR", (2026, 12, 31), "Happy New Year!"), ("DE", (2027, 1, 1), "Happy New Year!"), ("TR", (2027, 1, 2), ""),
+            ("TR", (2027, 3, 8), "Happy Eid!"), ("TR", (2027, 3, 11), "Happy Eid!"), ("TR", (2027, 3, 12), ""),
+            ("TR", (2027, 4, 22), ""), ("TR", (2027, 4, 23), "Happy Children's Day!"), ("TR", (2027, 5, 19), "Happy Youth Day!"),
+            ("TR", (2027, 8, 30), "Happy Victory Day!"), ("TR", (2027, 10, 29), "Happy Republic Day!"), ("TR", (2027, 2, 14), "Happy Valentine's Day!"),
+            ("US", (2027, 10, 25), ""), ("US", (2027, 10, 31), "Happy Halloween!"), ("US", (2027, 7, 4), "Happy National Day!"),
+            ("IE", (2027, 3, 17), "Happy St. Patrick's Day!"), ("GR", (2027, 5, 2), "Happy Easter!"), ("CN", (2027, 2, 6), "Happy Lunar New Year!"),
+            ("IN", (2027, 10, 29), "Happy Diwali!"), ("TR", (2027, 6, 1), ""),
+        ):
+            self.assertEqual(holiday.greeting("auto", datetime(*day, 12), country), expected, (country, day))
+            self.assertEqual(holiday.greeting("off", datetime(*day, 12), country), "")
+        self.assertEqual(holiday.greeting("halloween", datetime(2027, 6, 1), "TR"), "Happy Halloween!")             # chosen by hand
+        for code in i18n.available():
+            i18n.set_language(code)
+            for text in (*holiday.GREETINGS.values(), *holiday.DAY_GREETINGS.values()):
+                self.assertGreater(_own_layout(i18n.tr(text))[1], 40, (code, text))                                 # large enough to read
+
     def test_every_text_is_translated(self):
         """Every interface text is in every language file, with the same placeholders and nothing left over."""
         import ast
@@ -193,6 +217,7 @@ class TestFrabjousCore(unittest.TestCase):
         used |= {text for pair in about.CREDITS for text in pair}
         for table in (atmosphere.TIME_MODES, weather.WEATHER_MODES, audio.CHIME_STYLES, herald.HOUR_SCENES, holiday.HOLIDAY_MODES):
             used |= {label for _key, label in table}
+        used |= {*holiday.GREETINGS.values(), *holiday.DAY_GREETINGS.values()}
         used |= {label for label, _volume in config.VOLUMES} | {title for _theme, title, _fw in holiday.TURKISH_DAYS.values()}
         used |= {"Morning", "Noon", "Evening", "Night", "Partly Cloudy", "Overcast", "Eve of the Feast", "Sugar Feast", "Eid al-Fitr",
                  "St. Patrick's Day", "New Year's Eve", "Happy Easter", "Diwali", "not found"}
