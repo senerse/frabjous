@@ -1,6 +1,7 @@
 """Vector SVG layers for the clock tower (dial with hands, pendulum, arch mask, date plaque)."""
 
 import math
+import re
 import unicodedata
 from xml.sax.saxutils import escape as xml_escape
 
@@ -364,6 +365,20 @@ def _weather_icon_svg(kind):
 
 
 _SCRIPT = "Z003, URW Chancery L, P052, Noto Serif Display, Noto Serif, DejaVu Serif, serif"
+_UPRIGHT = "Noto Serif Display, Noto Serif, Noto Serif CJK SC, DejaVu Serif, serif"
+_SCROLL_TOP, _SCROLL_BOTTOM, _SCROLL_ROOM = 30, 274, 324
+_OWN_LINES, _OWN_ROOM = 9, 580            # most lines and height of the user's own text; the parchment then ends at the moon's lower edge
+
+
+def _in_script(text):
+    """The calligraphic font has no Arabic, Asian or Vietnamese letters; such a text is upright serif as a whole."""
+    return all(c < "\u0590" for c in text if c.isalpha())
+
+
+def _scroll_row(line, y, size, script, ink):
+    family, style = (_SCRIPT, "italic") if script else (_UPRIGHT, "normal")
+    return (f'<text x="204" y="{y:.1f}" text-anchor="middle" font-family="{family}" font-style="{style}" '
+            f'font-weight="500" font-size="{size}" fill="{ink}" stroke="{ink}" stroke-width="1.6">{_plaque_text(line)}</text>\n')
 
 
 def _signature_lines(text):
@@ -371,35 +386,122 @@ def _signature_lines(text):
     rows = []
     for line in text.split("\n"):
         named = any(name in line for name in ("Şener", "Seymenoğlu"))
-        # The calligraphic font has no Arabic, Asian or Vietnamese letters; those lines are upright serif as a whole
-        script = all(c < "\u0590" for c in line)
-        family = _SCRIPT if script else "Noto Serif Display, Noto Serif, Noto Serif CJK SC, DejaVu Serif, serif"
-        size = _fit(line, 94 if named else 60 if script else 50, 324, family, 500, italic=script)
-        rows.append((line, size, family, "italic" if script else "normal", "#3a1d14" if named else "#9a2a26"))
+        script = _in_script(line)
+        size = _fit(line, 94 if named else 60 if script else 50, _SCROLL_ROOM, _SCRIPT if script else _UPRIGHT, 500, italic=script)
+        rows.append((line, size, script, "#3a1d14" if named else "#9a2a26"))
     # Capitals rise about 0.68 and tails hang about 0.25 of the font size; what is left of the height goes between the lines
-    top, bottom, out = 30, 274, ""
+    top, bottom, out = _SCROLL_TOP, _SCROLL_BOTTOM, ""
     gap = min(22.0, (bottom - top - sum(0.93 * size for _l, size, *_ in rows)) / max(1, len(rows) - 1))
     y = (top + bottom - sum(0.93 * size for _l, size, *_ in rows) - gap * (len(rows) - 1)) / 2
-    for line, size, family, style, ink in rows:
-        out += (f'<text x="204" y="{y + 0.68 * size:.1f}" text-anchor="middle" font-family="{family}" font-style="{style}" '
-                f'font-weight="500" font-size="{size}" fill="{ink}" stroke="{ink}" stroke-width="1.6">{_plaque_text(line)}</text>\n')
+    for line, size, script, ink in rows:
+        out += _scroll_row(line, y + 0.68 * size, size, script, ink)
         y += 0.93 * size + gap
     return out
 
 
-def build_signature_scroll_svg(text):
-    """The signed parchment hanging from the trumpet; top 88% paper, bottom 12% roll (herald.py unrolls it by this ratio)."""
-    return '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 408 324">
+def _words(text):
+    """[(word, what stands before it)]: "", " " or a new line. Chinese and Japanese may break between any two letters."""
+    words, before = [], "\n"
+    for c in text:
+        if c in " \n":
+            before = c if before != "\n" else before
+            continue
+        wide = unicodedata.east_asian_width(c) in "WF" and unicodedata.category(c) == "Lo" and not "\uac00" <= c <= "\ud7a3"
+        if before or not words or wide:
+            words.append([c, before])
+        else:
+            words[-1][0] += c
+        before = ""
+    parts = []
+    for word, before in words:                      # an address or a very long word: in pieces, after a sign if it has one
+        pieces = re.findall(r"[^/@_-]*[/@_-]+|[^/@_-]+", word) if len(word) > 18 else [word]
+        for piece in pieces:
+            step = math.ceil(len(piece) / math.ceil(len(piece) / 14)) if len(piece) > 18 else len(piece)
+            for i in range(0, len(piece), step):
+                parts.append((piece[i:i + step], before))
+                before = ""
+    return parts
+
+
+def _split(words, widths, fixed, count):
+    """Where to break the words into this many lines, so that the widest line is as narrow as it can be. fixed: breaks that must stay."""
+    total = [0.0]
+    for w in widths:
+        total.append(total[-1] + w)
+    best = {0: (0.0, [0])}
+    for _ in range(count):
+        after = {}
+        for start, (cost, cuts) in best.items():
+            wall = min((f for f in fixed if f > start), default=len(words))
+            for end in range(start + 1, wall + 1):
+                # The high power lets the widest line decide and still prefers lines of like length
+                new = cost + ((total[end] - total[start]) / 1000.0) ** 8
+                if end not in after or new < after[end][0]:
+                    after[end] = new, [*cuts, end]
+        best = after
+    return best[len(words)][1] if len(words) in best else None
+
+
+def _own_layout(text):
+    """The user's own words: (lines, font size, in script?, height for the text). A long text makes the parchment longer instead of its letters tiny."""
+    script, words = _in_script(text), _words(text)
+    if sum(before == "\n" for _w, before in words) > _OWN_LINES:                # too many lines of their own
+        words = [(w, " " if before == "\n" else before) for w, before in words]
+    fixed = [i for i, (_w, before) in enumerate(words) if i and before == "\n"]
+    family = _SCRIPT if script else _UPRIGHT
+
+    def fit(line):
+        return _fit(line, 999, _SCROLL_ROOM, family, 500, italic=script)
+
+    widths = [1000.0 * _SCROLL_ROOM / fit((before if before == " " else "") + w) for w, before in words]
+    layouts = []
+    for count in range(len(fixed) + 1, min(_OWN_LINES, len(words)) + 1):
+        cuts = _split(words, widths, fixed, count)
+        if cuts:
+            lines = ["".join((before if i else "") + w for i, (w, before) in enumerate(words[a:b])) for a, b in zip(cuts, cuts[1:])]
+            layouts.append((lines, min(map(fit, lines))))
+
+    def largest(cap, room, pitch, cost):
+        """Fewer lines unless more make the letters clearly larger."""
+        sized = [(lines, min(cap, wide, room / len(lines) / pitch)) for lines, wide in layouts]
+        return max(sized, key=lambda row: round(row[1] * cost ** len(row[0]), 1))
+
+    short = _SCROLL_BOTTOM - _SCROLL_TOP
+    lines, size = largest(94 if script else 74, short, 1.0 if script else 1.2, 0.65 if fixed else 0.92)
+    room, good, pitch = short, *((58, 1.1) if script else (48, 1.3))
+    if size < good:
+        long_lines, long_size = largest(good, _OWN_ROOM, pitch, 0.85 if fixed else 0.97)
+        if long_size > size * 1.05:
+            lines, size = long_lines, long_size
+            room = max(short, len(lines) * pitch * size)
+    return lines, math.floor(size * 10) / 10, script, round(room)
+
+
+def _own_text(lines, size, script, room):
+    rise, height = (0.68, 0.93) if script else (0.86, 1.14)
+    gap = min(0.2 * size, (room - height * size * len(lines)) / max(1, len(lines) - 1))
+    y = _SCROLL_TOP + (room - height * size * len(lines) - gap * (len(lines) - 1)) / 2
+    return "".join(_scroll_row(line, y + rise * size + i * (height * size + gap), size, script, "#3a1d14") for i, line in enumerate(lines))
+
+
+def build_signature_scroll_svg(text, own=""):
+    """The parchment with the signature, or with the user's own words, hanging from the trumpet: (svg, height). It is 408 wide; the roll at
+    the bottom takes 38 of the height, which is 324 unless the user's text is long (herald.py unrolls it by this ratio)."""
+    layout = _own_layout(own) if own else None
+    more = layout[3] - (_SCROLL_BOTTOM - _SCROLL_TOP) if layout else 0
+    paper = 286 + more
+    edge = " ".join(f"{x} {round(y * paper / 286)}" for x, y in ((390, 60), (395, 118), (389, 190), (394, 286), (14, 286), (19, 214), (13, 150), (18, 80)))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 408 {324 + more}">
 <defs>
 <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b99a68"/><stop offset=".10" stop-color="#ecd9b0"/><stop offset=".75" stop-color="#e8d2a4"/><stop offset="1" stop-color="#bd9c67"/></linearGradient>
 <linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d6b3d"/><stop offset=".35" stop-color="#f4e4bf"/><stop offset="1" stop-color="#7a5a32"/></linearGradient>
 <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a16"/><stop offset=".4" stop-color="#ffe19a"/><stop offset="1" stop-color="#6d430d"/></linearGradient>
 </defs>
-<path d="M14 0 H394 L390 60 L395 118 L389 190 L394 286 H14 L19 214 L13 150 L18 80 Z" fill="url(#p)"/>
-<path d="M26 14 H382 V286 H26 Z" fill="none" stroke="#9a2a26" stroke-width="3" opacity=".75"/>
-''' + _signature_lines(text) + '''<rect x="10" y="287" width="388" height="35" rx="15" fill="url(#r)"/>
-<rect x="0" y="291" width="20" height="27" rx="6" fill="url(#g)"/><rect x="388" y="291" width="20" height="27" rx="6" fill="url(#g)"/>
-</svg>'''
+<path d="M14 0 H394 L{edge} Z" fill="url(#p)"/>
+<path d="M26 14 H382 V{paper} H26 Z" fill="none" stroke="#9a2a26" stroke-width="3" opacity=".75"/>
+{_own_text(*layout) if layout else _signature_lines(text)}<rect x="10" y="{paper + 1}" width="388" height="35" rx="15" fill="url(#r)"/>
+<rect x="0" y="{paper + 5}" width="20" height="27" rx="6" fill="url(#g)"/><rect x="388" y="{paper + 5}" width="20" height="27" rx="6" fill="url(#g)"/>
+</svg>''', 324 + more
 
 
 def _text_width(text):

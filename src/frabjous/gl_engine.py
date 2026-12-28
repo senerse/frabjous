@@ -327,6 +327,7 @@ class GLTowerRenderer:
         self.scene_px = self._px = 1.0
         self._has_sky_mask = False
         self._has_rig = False
+        self._scroll_length = 1.0
         self._cloud_phase = 0.0
         self._last_cloud_t = None
         self._shown_atmos = None
@@ -601,6 +602,8 @@ class GLTowerRenderer:
             self._has_sky_mask = True
         if name == "guard_rig":
             self._has_rig = True
+        if name == "scroll":                     # longer for a long text of the user's own
+            self._scroll_length = pixbuf.get_height() / pixbuf.get_width() * 408.0 / 324.0
         self._upload_texture_id(self.textures[name], pixbuf, mipmap=mipmap)
 
     def sync_icon_textures(self, pixbuf_map: dict[str, GdkPixbuf.Pixbuf]):
@@ -1109,7 +1112,9 @@ class GLTowerRenderer:
             gl.glUniform3f(u["uTint"], *color)
             gl.glUniform1f(u["uAlpha"], alpha)
             gl.glBindTexture(self.GL_TEXTURE_2D, self.textures["balcony"])
-            self._draw_quad(x0, y0, x1 - x0, y1 - y0, ((i + 1) / 3.0, i / 3.0))     # mirrored: the tower is on its left
+            # Mirrored: the tower is on its left. The snow ends a little early: its empty edge touches the stone in the texture
+            cut = 0.025 if i == 2 else 0.0
+            self._draw_quad(x0, y0, (x1 - x0) * (1.0 - cut), y1 - y0, ((i + 1) / 3.0, (i + cut) / 3.0))
 
         # Sky mask: the balcony and the guard stay behind the tower's edge and the halberd on the right
         if self._has_sky_mask:
@@ -1118,12 +1123,18 @@ class GLTowerRenderer:
             gl.glActiveTexture(self.GL_TEXTURE0)
         gl.glUniform1i(u["uUseMask"], 2 if self._has_sky_mask else 0)
         layer(0, stone)
+        scroll = []
         if trumpeter:
-            self._draw_quads(herald_scene.draw_list(trumpeter), tint)
+            quads = herald_scene.draw_list(trumpeter, self._scroll_length)
+            if self._scroll_length > 1.0:                       # a long parchment hangs down in front of the railing
+                scroll = [q for q in quads if q[0] == "scroll"]
+                quads = [q for q in quads if q[0] != "scroll"]
+            self._draw_quads(quads, tint)
         self._draw_quads(cat, tint)
         layer(1, stone)
         if self._snow_cover > 0.01:
             layer(2, stone, min(1.0, self._snow_cover * 1.2))
+        self._draw_quads(scroll, tint)
         gl.glUniform1i(u["uUseMask"], 0)
         gl.glActiveTexture(self.GL_TEXTURE1)
         gl.glBindTexture(self.GL_TEXTURE_2D, self.textures["mask"])

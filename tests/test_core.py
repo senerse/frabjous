@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import math
 import tempfile
+import json
 import unittest
 from unittest import mock
 import wave
@@ -138,13 +139,49 @@ class TestFrabjousCore(unittest.TestCase):
             self.assertEqual(text == about.SCROLL, code == "en", code)
             self.assertEqual(len(text.split("\n")), 3, code)
             self.assertIn("Şener\nSeymenoğlu", text, code)
-            svg = build_signature_scroll_svg(text)
+            svg, height = build_signature_scroll_svg(text)
+            self.assertEqual(height, 324)
             self.assertEqual(svg.count("<text "), 3, code)
             rows = [(float(y), float(size)) for y, size in re.findall(r'<text x="204" y="([\d.]+)".*?font-size="([\d.]+)"', svg)]
             for (y, size), (below, big) in zip(rows, rows[1:]):
                 self.assertGreaterEqual(below - 0.68 * big, y + 0.25 * size - 0.2, code)       # no line touches the next one
             self.assertGreater(rows[0][0] - 0.68 * rows[0][1], 14, code)
             self.assertLess(rows[-1][0] + 0.25 * rows[-1][1], 286, code)
+
+    def test_own_parchment_text(self):
+        """The user's own words are kept, drawn safely and fit the parchment, whatever they write."""
+        from xml.etree import ElementTree
+
+        from frabjous.config import SCROLL_TEXT_LIMIT, clean_scroll_text
+        from frabjous.layers import _own_layout, build_signature_scroll_svg
+        self.assertEqual(DEFAULT_CONFIG["scroll_text"], "")
+        self.assertEqual(clean_scroll_text("  a \t b\n\n \x00\x0b\ud800c\ufffe "), "a b\nc")
+        self.assertEqual(clean_scroll_text(" \n "), "")
+        self.assertEqual(len(clean_scroll_text("x" * 500)), SCROLL_TEXT_LIMIT)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cfg.json"
+            for given, kept in (("İyi ki\ndoğdun!", "İyi ki\ndoğdun!"), (5, ""), (None, "")):
+                path.write_text(json.dumps({"scroll_text": given}), encoding="utf-8")
+                self.assertEqual(load_config(path)["scroll_text"], kept)
+        self.assertEqual(_own_layout("Ayşe & Mehmet\n♥\n12 Haziran")[0], ["Ayşe & Mehmet", "♥", "12 Haziran"])     # their own lines stay
+        self.assertEqual(_own_layout("新年快乐，万事如意")[0], ["新年快乐，", "万事如意"])
+        for text in ("J", "Merhaba", "a\nb\nc\nd\ne\nf", "<b>&amp;</b> \"{x}\" %s", "Go! 🎉", "عيد ميلاد سعيد يا أليس", "जन्मदिन मुबारक हो",
+                     "お誕生日おめでとうございます、アリス！", "x" * 120, "W" * 120, "a " * 60, "\n".join("abcdefghi"), "\n".join("abcdefghijklm"), "お誕生日" * 30, "çok uzun bir yazı " * 6, "- / _ @", "github.com/senerse/frabjous"):
+            text = clean_scroll_text(text)
+            lines, size, _script, room = _own_layout(text)
+            self.assertLessEqual(len(lines), 9, text)
+            self.assertLessEqual(room, 580, text)
+            self.assertEqual("".join("".join(lines).split()), "".join(text.split()), text)           # nothing is lost
+            self.assertGreater(size, 17, text)
+            svg, height = build_signature_scroll_svg("original", text)
+            self.assertEqual(height, 324 + room - 244, text)
+            self.assertNotIn("original", svg)
+            rows = [e for e in ElementTree.fromstring(svg).iter() if e.tag.endswith("text")]
+            self.assertEqual(len(rows), len(lines), text)
+            self.assertGreater(float(rows[0].get("y")) - 0.7 * size, 14, text)
+            self.assertLess(float(rows[-1].get("y")) + 0.25 * size, height - 38, text)
+        self.assertEqual(_own_layout("Merhaba")[3], 244)                          # a short text leaves the parchment as it is
+        self.assertGreater(_own_layout("çok uzun bir yazı " * 6)[3], 400)          # a long one makes it longer
 
     def test_every_text_is_translated(self):
         """Every interface text is in every language file, with the same placeholders and nothing left over."""
@@ -597,6 +634,12 @@ class TestFrabjousCore(unittest.TestCase):
         xs, ys = zip(*pts)
         self.assertAlmostEqual((min(xs) + max(xs)) / 2, mx * 2560, delta=6)
         self.assertAlmostEqual((min(ys) + max(ys)) / 2, my * 1440, delta=10)
+        # A longer one keeps its top and its roll and only hangs lower
+        for e in (-1.6, 3.0):
+            short, long = ([c for n, c, *_ in herald.draw_list(herald.pose(e), k) if n == "scroll"] for k in (1.0, 2.0))
+            self.assertEqual(short[0][:2], long[0][:2])
+            self.assertGreater(long[-1][2][1], short[-1][2][1])
+        self.assertAlmostEqual(math.dist(short[-1][0], short[-1][2]), math.dist(long[-1][0], long[-1][2]), delta=0.5)
 
     def test_cat_scene(self):
         import math

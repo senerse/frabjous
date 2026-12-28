@@ -112,8 +112,8 @@ def balcony_rect():
     return BALCONY_X - x1 * k, GROUND - y1 * k, (x1 - x0) * k, (y1 - y0) * k
 
 
-def draw_list(p):
-    """[(part, four corners (scene px), (u0, v0, u1, v1), brightness, opacity)]"""
+def draw_list(p, length=1.0):
+    """[(part, four corners (scene px), (u0, v0, u1, v1), brightness, opacity)]; length: of the parchment, 1 for the usual one"""
     legs = [_leg(p, 1), _leg(p, 0)]
     drop = min(legs[0][3], legs[1][3])                      # the standing foot is always on the ground
 
@@ -163,7 +163,8 @@ def draw_list(p):
     t = p["time"]
     swing = math.sin(math.radians(p["sway"] + 1.2 * math.sin(t * 1.1)))
     span = SCROLL[1] - SCROLL[0]
-    height = SCROLL_H * (0.10 + 0.90 * k)
+    height = SCROLL_H * (0.10 + (length - 0.10) * k)
+    roll = 0.12 / length                                    # share of the texture
 
     def tube(s):
         v = SCROLL[0] + span * s
@@ -179,13 +180,13 @@ def draw_list(p):
             corners.append((top, (top[0] + swing * height + wave * 0.6, top[1] - height + wave)))
         light = 1.0 + 0.08 * k * math.cos(5.2 * (a + b) / 2 + 2.1 * t)
         quad = [scene(corners[0][0]), scene(corners[1][0]), scene(corners[0][1]), scene(corners[1][1])]
-        # Texture: the top 88% is parchment, the bottom 12% is the roll
+        # Texture: the top 88% is parchment, the bottom 12% is the roll (less of a longer one)
         if k > 0.02:
-            body_h = 1.0 - 0.12 / (0.12 + 0.88 * k)
+            body_h = 1.0 - roll / (roll + (1.0 - roll) * k)
             mids = [tuple(quad[j][n] + (quad[j + 2][n] - quad[j][n]) * body_h for n in (0, 1)) for j in (0, 1)]
-            out.append(("scroll", [quad[0], quad[1], *mids], (b, 0.0, a, 0.88 * k), light, 1.0))
+            out.append(("scroll", [quad[0], quad[1], *mids], (b, 0.0, a, (1.0 - roll) * k), light, 1.0))
             quad = [*mids, quad[2], quad[3]]
-        out.append(("scroll", quad, (b, 0.88, a, 1.0), light, 1.0))
+        out.append(("scroll", quad, (b, 1.0 - roll, a, 1.0), light, 1.0))
 
     # Arm: two joints, from the shoulder to the grip
     sh = body(SHOULDER)

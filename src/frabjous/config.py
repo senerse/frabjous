@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import unicodedata
 
 from . import i18n
 from .about import TAGLINE
@@ -24,6 +25,8 @@ VOLUMES = (
     ("Medium (50%)", 0.5),
     ("Low (25%)", 0.25),
 )
+
+SCROLL_TEXT_LIMIT = 120                  # characters on the trumpeter's parchment
 
 DEFAULT_SKY_MASK_PATH = ASSETS_DIR / "sky_mask.png"
 SCENE_FG_PATH = ASSETS_DIR / "scene_fg.jpg"
@@ -58,6 +61,7 @@ DEFAULT_CONFIG = {
     "chime_count": False,
     "chime_style": "vintage",
     "hour_scene": "rabbit",
+    "scroll_text": "",
     "tick_sound": False,
     "weather_sound": True,
     "volume": 0.5,
@@ -126,6 +130,13 @@ def write_json(target, payload_dict):
         raise
 
 
+def clean_scroll_text(text):
+    """The user's own words for the trumpeter's parchment: no empty lines, nothing that cannot be drawn. Empty: the original text."""
+    text = "".join(c for c in text if c == "\n" or c == "\t" or unicodedata.category(c) not in ("Cc", "Cs", "Cn", "Co"))
+    lines = (" ".join(line.split()) for line in text.split("\n"))
+    return "\n".join(line for line in lines if line)[:SCROLL_TEXT_LIMIT].strip()
+
+
 def _sanitize_config(raw):
     cfg = dict(DEFAULT_CONFIG)
     if not isinstance(raw, dict):
@@ -146,6 +157,8 @@ def _sanitize_config(raw):
         cfg["holiday_country"] = raw["holiday_country"]
     if raw.get("hour_scene") in ("rabbit", "herald"):
         cfg["hour_scene"] = raw["hour_scene"]
+    if isinstance(raw.get("scroll_text"), str):
+        cfg["scroll_text"] = clean_scroll_text(raw["scroll_text"])
     if raw.get("chime_style") in VALID_CHIME_STYLES:
         cfg["chime_style"] = raw["chime_style"]
     if isinstance(raw.get("weather_city"), str):

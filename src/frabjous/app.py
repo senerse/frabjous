@@ -40,7 +40,9 @@ from .config import (
     SCENE_FG_PATH,
     SCENE_DAY_PATH,
     SKY_PLATE_PATH,
+    SCROLL_TEXT_LIMIT,
     VOLUMES,
+    clean_scroll_text,
     desktop_icons_path,
     is_autostart_enabled,
     load_config,
@@ -105,7 +107,7 @@ def upload_scene(renderer, full_w, full_h):
         renderer.upload_pixbuf(name, pb, mipmap=True)
 
 
-def upload_layout(renderer, scene, crop, out_w, out_h):
+def upload_layout(renderer, scene, crop, out_w, out_h, scroll_text=""):
     """The parts drawn for this very screen size: the chamber's mask and glass, the pendulum and the lights; also the parchment, in the current language."""
     ch = compute_layout(scene, crop, out_w, out_h)["chamber"]
     for name, build in (("mask", build_chamber_mask_svg), ("glass", build_chamber_glass_svg)):
@@ -114,7 +116,8 @@ def upload_layout(renderer, scene, crop, out_w, out_h):
         build_pendulum_upright_svg(0.0), max(16, ch["pend_w"] * 2.0), max(24, ch["pend_h"] * 2.0)), mipmap=True)
     renderer.upload_pixbuf("lantern", render_svg_to_pixbuf(build_floating_lantern_svg(), 192, 256), mipmap=True)
     renderer.upload_pixbuf("firefly", render_svg_to_pixbuf(build_firefly_glow_svg(), 64, 64))
-    renderer.upload_pixbuf("scroll", render_svg_to_pixbuf(build_signature_scroll_svg(tr(about.SCROLL)), 408, 324), mipmap=True)
+    scroll, height = build_signature_scroll_svg(tr(about.SCROLL), scroll_text)
+    renderer.upload_pixbuf("scroll", render_svg_to_pixbuf(scroll, 408, height), mipmap=True)
 
 
 def upload_guard_rig(renderer):
@@ -1062,7 +1065,7 @@ class TowerWallpaperWindow(Gtk.Window):
             upload_scene(renderer, self._gl_layout["full_w"], self._gl_layout["full_h"])
             self._dirty_scene = False
         if self._dirty_layout:
-            upload_layout(renderer, self.scene, self._crop, self._out_w * self._px, self._out_h * self._px)
+            upload_layout(renderer, self.scene, self._crop, self._out_w * self._px, self._out_h * self._px, self.config["scroll_text"])
             self._dirty_layout = False
         if self._dirty_hands and self._hands_pb is not None:
             renderer.upload_pixbuf("hands", self._hands_pb, mipmap=False)
@@ -1697,6 +1700,10 @@ class TowerWallpaperWindow(Gtk.Window):
             item = Gtk.MenuItem(label=label)
             item.connect("activate", lambda _w, k=key: self.play_hour_scene(k))
             scene_menu.append(item)
+        scene_menu.append(Gtk.SeparatorMenuItem())
+        item = Gtk.MenuItem(label=tr("Change Parchment Text..."))
+        item.connect("activate", self._change_scroll_text)
+        scene_menu.append(item)
         scene_item.set_submenu(scene_menu)
         menu.append(scene_item)
         menu.append(Gtk.SeparatorMenuItem())
@@ -2055,6 +2062,57 @@ class TowerWallpaperWindow(Gtk.Window):
         if resp == Gtk.ResponseType.OK and text:
             return text
         return None
+
+    def _change_scroll_text(self, *_):
+        """Asks what the trumpeter's parchment should say, then plays the scene to show it."""
+        original = tr(about.SCROLL)
+        dialog = Gtk.Dialog(title=tr("Change Parchment Text...").rstrip("."))
+        dialog.set_keep_above(True)
+        dialog.set_position(Gtk.WindowPosition.CENTER)
+        dialog.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        dialog.set_default_size(420, -1)
+        dialog.add_button(tr("Original Text"), Gtk.ResponseType.REJECT)
+        dialog.add_button(tr("Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(tr("Save"), Gtk.ResponseType.OK)
+
+        box = dialog.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        view = Gtk.TextView(accepts_tab=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, justification=Gtk.Justification.CENTER)
+        for margin in (view.set_left_margin, view.set_right_margin, view.set_top_margin, view.set_bottom_margin):
+            margin(8)
+        text = view.get_buffer()
+        text.set_text(self.config["scroll_text"] or original)
+        text.select_range(text.get_start_iter(), text.get_end_iter())
+
+        def keep_short():
+            if text.get_char_count() > SCROLL_TEXT_LIMIT:
+                text.delete(text.get_iter_at_offset(SCROLL_TEXT_LIMIT), text.get_end_iter())
+            return GLib.SOURCE_REMOVE
+
+        text.connect("changed", lambda *_: GLib.idle_add(keep_short))       # not while GTK is still inserting
+        frame = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN, min_content_height=110)
+        frame.add(view)
+        hint = tr("At most {count} characters. Press Enter to start a new line.", count=SCROLL_TEXT_LIMIT)
+        box.pack_start(Gtk.Label(label=tr("What should the trumpeter's parchment say?"), xalign=0), False, False, 0)
+        box.pack_start(frame, True, True, 0)
+        box.pack_start(Gtk.Label(label=hint, xalign=0, wrap=True, max_width_chars=48), False, False, 0)
+
+        dialog.show_all()
+        view.grab_focus()
+        dialog.present()
+        answer = dialog.run()
+        words = clean_scroll_text(text.get_text(text.get_start_iter(), text.get_end_iter(), False))
+        dialog.destroy()
+        if answer == Gtk.ResponseType.REJECT or words == original:
+            words = ""                                      # the original text follows the language
+        elif answer != Gtk.ResponseType.OK:
+            return
+        self.config["scroll_text"] = words
+        save_config(self.config)
+        self._dirty_layout = True
+        self._queue_render_once()
+        self.play_hour_scene(herald_scene.STYLE)
 
     def _confirm(self, title, text, ok_label):
         """A question whose safe answer, Cancel, is the default."""
