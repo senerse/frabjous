@@ -25,6 +25,7 @@ Frabjous (okunuşu yaklaşık "frebcıs"): harika, neşe dolu. Lewis Carroll'ın
 | ![Balkondaki borazancı](docs/trumpeter.jpg)<br>Balkondaki borazancı | ![Kar ve Kardan Şapkacı](docs/snow.jpg)<br>Kar ve Kardan Şapkacı |
 | ![Akşamüstü fırtınası](docs/storm.jpg)<br>Akşamüstü fırtınası | ![Sabah](docs/morning.jpg)<br>Sabah |
 | ![Yılbaşı](docs/newyear.jpg)<br>Yılbaşı | ![Cadılar Bayramı](docs/halloween.jpg)<br>Cadılar Bayramı |
+| ![Öne gelen parşömen: hava durumu ve takvim](docs/parchment.jpg)<br>Parşömene tıklayınca: hava durumu ve takvim | |
 
 ## Kurulum
 **Debian, Ubuntu, Linux Mint** ve benzerleri (Python 3.11 veya yenisi): `sudo apt install ./frabjous_2.4.0_all.deb` komutundan sonra Frabjous'u uygulama menüsünden başlatın. Otomatik başlatma, sağ tıkla açılan kendi menüsündedir. Kaldırmak için: `sudo apt remove frabjous`.

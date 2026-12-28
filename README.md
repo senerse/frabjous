@@ -25,6 +25,7 @@ Frabjous: wonderful, delightful and full of joy. A word Lewis Carroll made up fo
 | ![The trumpeter on the balcony](docs/trumpeter.jpg)<br>The trumpeter on the balcony | ![Snow, and the Snow Hatter](docs/snow.jpg)<br>Snow, and the Snow Hatter |
 | ![A storm at dusk](docs/storm.jpg)<br>A storm at dusk | ![Morning](docs/morning.jpg)<br>Morning |
 | ![New Year](docs/newyear.jpg)<br>New Year | ![Halloween](docs/halloween.jpg)<br>Halloween |
+| ![The parchment up close, with the forecast and the calendar](docs/parchment.jpg)<br>Click the parchment: the forecast and the calendar | |
 
 ## What you need
 - Python 3.11 or newer, GTK 3 with PyGObject, librsvg and libwnck 3. If something is missing, Frabjous says so and shows the install command for your distribution.
