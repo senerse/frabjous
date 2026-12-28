@@ -1,3 +1,3 @@
 """Frabjous — a living desktop from Wonderland."""
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"
