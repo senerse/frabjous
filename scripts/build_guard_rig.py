@@ -27,15 +27,41 @@ TORSO = [(-20, 1070), (40, 1010), (100, 925), (150, 868), (128, 832), (103, 790)
          (110, 722), (114, 700), (138, 678), (190, 655), (232, 638), (256, 622), (264, 598), (284, 562), (310, 560),
          (324, 564), (346, 564), (362, 576), (392, 596), (420, 606), (468, 612), (520, 672), (550, 696), (580, 706), (594, 724),
          (597, 742), (606, 756), (607, 776), (594, 796), (570, 808), (556, 812), (546, 822), (530, 850), (506, 886), (484, 926),
-         (466, 974), (452, 1030), (440, 1086), (432, 1120), (422, 1134), (408, 1136), (330, 1122), (250, 1101),
+         (466, 974), (452, 1030), (440, 1086), (432, 1120), (428, 1134), (418, 1141), (404, 1141), (330, 1125), (250, 1101),
          (180, 1080), (152, 1072), (146, 1082), (138, 1108), (132, 1138), (-20, 1124)]
 UPPER_SEEN = [(556, 806), (553, 840), (553, 866), (538, 868), (529, 882), (527, 905), (528, 922), (512, 914), (498, 902),
               (512, 880), (540, 834)]
 FORE = [(553, 864), (572, 871), (596, 881), (617, 886), (626, 892), (626, 916), (617, 929), (590, 934), (566, 943),
         (550, 947), (536, 938), (527, 921), (524, 900), (530, 880), (540, 868)]
-# The right guard has a candlestick arm behind his shoulder piece; the column shows between the arm and the cape
-PAD_RIGHT = {(324, 564): (322, 572), (346, 564): (340, 580), (362, 576): (362, 592), (392, 596): (392, 606)}
-ARM_GAP = [(200, 731), (243, 707), (244, 721), (204, 784)]
+ARM_GAP = [(188, 731), (245, 704), (244, 718), (204, 784), (202, 744)]          # the column shows between the arm and the cape
+# The right guard is not an exact mirror image: his own outlines, traced on his mirrored picture. Against the open sky they are
+# loose, because the sky mask cuts the edge there
+HEAD_RIGHT = [(500, 404), (545, 404), (590, 424), (640, 452), (690, 488), (704, 520), (698, 542), (668, 562), (646, 572),
+              (640, 592), (626, 620), (612, 646), (604, 654), (602, 676), (594, 692), (576, 698), (560, 692), (552, 680),
+              (540, 690), (524, 699), (511, 704), (499, 699), (491, 686), (478, 669), (467, 650), (460, 632), (458, 612),
+              (446, 608), (434, 612), (416, 610), (402, 602), (391, 590), (392, 574), (394, 561), (403, 553), (412, 548),
+              (436, 543), (462, 524), (482, 500), (488, 484), (494, 450)]
+TORSO_RIGHT = [(-20, 1070), (40, 1010), (100, 925), (150, 866), (168, 842), (150, 826), (130, 804), (110, 784), (100, 774),
+               (102, 766), (112, 758), (125, 752), (121, 740), (118, 718), (119, 700), (134, 685), (156, 672), (190, 653),
+               (231, 635), (252, 622), (251, 598), (257, 580), (266, 567), (276, 562), (288, 566), (296, 569), (308, 566),
+               (320, 564), (330, 570), (346, 582), (368, 592), (390, 604), (412, 614), (424, 619), (431, 611), (470, 604),
+               (520, 672), (541, 684), (558, 698), (582, 708), (596, 719), (602, 731), (604, 738), (611, 746), (617, 758),
+               (616, 768), (610, 780), (596, 794), (576, 807), (558, 813), (546, 828), (530, 850), (511, 880), (490, 914),
+               (474, 950), (464, 990), (454, 1040), (448, 1090), (446, 1118), (440, 1132), (430, 1139), (414, 1136),
+               (330, 1119), (250, 1101), (180, 1083), (152, 1074), (146, 1082), (138, 1108), (132, 1138), (-20, 1124)]
+UPPER_RIGHT = [(556, 808), (571, 806), (566, 864), (556, 870), (546, 884), (541, 900), (543, 922), (532, 918), (520, 908),
+               (514, 896), (513, 880), (540, 834)]
+FORE_RIGHT = [(552, 872), (562, 864), (576, 858), (588, 859), (602, 865), (618, 876), (630, 882), (630, 920), (610, 929),
+              (590, 938), (572, 945), (560, 945), (549, 935), (541, 920), (539, 902), (543, 884)]
+NOTCH_RIGHT = [(386, 578), (402, 578), (420, 604), (440, 604), (436, 628), (386, 608)]          # a strip of sky under his curl
+DISC_RIGHT = ((264, 571), (24, 63), 8)                                          # the brass disc behind his shoulder: middle, radii, tilt
+GAP_RIGHT = [(239, 700), (192, 723), (204, 730), (212, 740), (214, 752), (213, 768), (224, 744), (234, 718)]
+# (head, torso, visible upper arm, forearm, gap), middle line of the upper arm, right edge of the wooden column and its softness,
+# candlestick arm hidden by the shoulder piece and its thickness
+SIDES = (((HEAD, TORSO, UPPER_SEEN, FORE, ARM_GAP), ((540, 770), (523, 893)), (300.0, 60.0),
+          ((238, 590), (258, 592), (276, 584), (289, 566), (293, 552)), (15, 10, 4)),
+         ((HEAD_RIGHT, TORSO_RIGHT, UPPER_RIGHT, FORE_RIGHT, GAP_RIGHT), ((553, 770), (535, 893)), (316.0, 5.0),
+          ((262, 602), (300, 610), (326, 604), (338, 590), (341, 566)), (34, 26, 9)))
 SHOULDER, ELBOW = (560, 770), (524, 900)
 
 
@@ -54,6 +80,11 @@ def canon(img, side):
     if side == 0:
         return img
     return cv2.warpAffine(img, FLIP, (W, H), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
+
+
+def uncanon(img):
+    """The right guard back to his own side; FLIP is not its own inverse, a second canon() would move him two pixels."""
+    return cv2.warpAffine(img, FLIP, (W, H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
 
 
 def fill(img, hole, valid):
@@ -79,6 +110,16 @@ def refine(img, mask, sky):
     return np.minimum(out, 1.0 - sky).astype(np.float32)
 
 
+def grain(fg):
+    """The fine pattern of the wood, taken from a clean piece of the column and mirrored over the whole picture."""
+    piece = fg[540:640, 100:172]
+    fine = (piece - cv2.GaussianBlur(piece, (0, 0), 9)).mean(axis=2, keepdims=True) / (piece.mean() + 1.0)
+    fine = np.clip(fine, -0.16, 0.16)
+    fine = np.concatenate([fine, fine[::-1]])
+    fine = np.concatenate([fine, fine[:, ::-1]], axis=1)
+    return np.tile(fine, (H // fine.shape[0] + 1, W // fine.shape[1] + 1, 1))[:H, :W]
+
+
 def mirrored_background(fg, opacity, removed, clutter, wild):
     """Behind the guard: on each row the narrow strip at the right edge is mirrored and extended inwards (bush, mist, log)."""
     clean = fill(fg, clutter, (removed == 0) & (clutter == 0) & (opacity > 0.9) & wild)
@@ -97,15 +138,17 @@ def mirrored_background(fg, opacity, removed, clutter, wild):
 
 
 def build_side(fg, sky, guards, side):
+    (head_line, torso_line, upper_line, fore_line, gap_line), (top, bottom), (column, soft_edge), stick, thick = SIDES[side]
     solid = 1.0 - sky
     gx, gy = np.meshgrid(np.arange(W), np.arange(H))
     # Remove the bits of blue bush and mist caught in the cut-out
     blue = np.clip((cv2.GaussianBlur(fg[..., 0] - fg[..., 2], (0, 0), 1.0) - 6.0) / 14.0, 0, 1)
-    head = refine(fg, poly_mask(HEAD), sky) * (1 - blue * ((gx > 584) & (gy > 600)))
-    fore = refine(fg, poly_mask(FORE), sky) * (1 - blue)
-    outline = [PAD_RIGHT.get(p, p) for p in TORSO] if side else TORSO
-    torso_poly = np.clip(poly_mask(outline) - poly_mask(ARM_GAP), 0, 1)
-    seen = poly_mask(UPPER_SEEN)
+    head = refine(fg, poly_mask(head_line), sky) * (1 - blue * ((gx > 584) & (gy > 600)))
+    fore = refine(fg, poly_mask(fore_line), sky)
+    if side == 0:                                                  # the black glove on the right shines blue itself
+        fore = fore * (1 - blue)
+    torso_poly = np.clip(poly_mask(torso_line) - poly_mask(gap_line), 0, 1)
+    seen = poly_mask(upper_line)
     neck = poly_mask([(440, 612), (468, 612), (520, 672), (550, 696), (520, 712), (478, 690)])
     torso_all = refine(fg, torso_poly, sky * (1 - neck))
     head_hole = grow(head, 4)
@@ -123,9 +166,9 @@ def build_side(fg, sky, guards, side):
     torso_fg = np.where((under > 0)[..., None], torso_fg, fg)
 
     # Upper arm: the part hidden behind the card is completed from the shading across the visible cloth
-    p0, p1 = np.float32((540, 770)), np.float32((523, 893))
+    p0, p1 = np.float32(top), np.float32(bottom)
     arm = np.zeros((H, W), np.uint8)
-    cv2.line(arm, (540, 770), (523, 893), 255, 52, cv2.LINE_AA)
+    cv2.line(arm, top, bottom, 255, 52, cv2.LINE_AA)
     arm = np.maximum(cv2.GaussianBlur(arm.astype(np.float32) / 255.0, (0, 0), 0.9), seen)
     axis = (p1 - p0) / np.linalg.norm(p1 - p0)
     off = (gx - p0[0]) * axis[1] - (gy - p0[1]) * axis[0]
@@ -148,6 +191,8 @@ def build_side(fg, sky, guards, side):
     shaft = poly_mask([(700, 700), (760, 700), (690, 960), (600, 1196), (580, 1196)]) > 0.5
     parts = np.maximum.reduce([head, torso, fore, seen])
     removed = grow(parts, 5).astype(bool) & ~keep & ~shaft
+    if side:
+        removed |= poly_mask(NOTCH_RIGHT) > 0.5
     fly = np.hypot(gx - 623, gy - 823) < 24 if side == 0 else np.hypot(gx - 619, gy - 817) < 26
     pole = poly_mask([(772, 380), (838, 380), (676, 900), (548, 1400), (505, 1400)]) > 0.02
     limb_zone = (grow(np.maximum(fore, seen), 9) > 0) | (grow(keep.astype(np.float32), 2) > 0)
@@ -157,8 +202,25 @@ def build_side(fg, sky, guards, side):
     # The cape and column side
     xs = np.arange(W, dtype=np.float32)[None, :]
     ys = np.arange(H, dtype=np.float32)[:, None]
-    left = np.clip((300 - xs) / 60.0, 0, 1) * (ys > 556)
-    wood = push_pull(fg, ((~removed) & (xs < 262) & (guards < 0.3) & (sky < 0.02)).astype(np.float32))
+    left = np.clip((column - xs) / soft_edge, 0, 1) * (ys > 556)
+    board = (~removed) & (xs < (312 if side else 262)) & ((guards < 0.3) | (poly_mask(gap_line) > 0.95)) & (sky < 0.02)
+    if side:
+        disc, rim = np.zeros((2, H, W), np.uint8)
+        cv2.ellipse(disc, *DISC_RIGHT, 0, 360, 255, -1, cv2.LINE_AA)
+        cv2.ellipse(rim, *DISC_RIGHT, 0, 360, 255, 3, cv2.LINE_AA)
+        wood = push_pull(fg, (board & (disc == 0)).astype(np.float32)) * (1.0 + grain(fg))
+        brass = push_pull(fg, (board & (cv2.erode(disc, np.ones((9, 9))) > 0)).astype(np.float32))
+        shine = np.median(fg[545:562, 284:289], axis=(0, 1))
+        for cover, colour in ((disc, brass), (rim, shine)):
+            cover = cv2.GaussianBlur(cover.astype(np.float32) / 255.0, (0, 0), 0.8)[..., None]
+            wood = wood * (1 - cover) + colour * cover
+    else:
+        wood = push_pull(fg, board.astype(np.float32))
+        wood = wood * (1.0 + grain(fg) * np.clip((230 - xs) / 20.0 + (ys > 630), 0, 1)[..., None])   # not on the brass disc
+    if side:                                                       # the violet slit between the column and the candlestick
+        slit = (gx > 312) & (gx < 334) & (ys > 548) & (ys < 604)
+        plate = np.where(slit[..., None], np.median(fg[548:557, 318:324], axis=(0, 1)), plate).astype(np.float32)
+        opacity = np.where(slit, 1.0, opacity)
     plate = plate * (1 - left[..., None]) + wood * left[..., None]
     opacity = opacity * (1 - left) + left
     low = np.clip((ys - 1000) / 60.0, 0, 1) * np.clip((452 - (ys - 1030) * 0.22 - xs) / 14.0, 0, 1)
@@ -173,20 +235,26 @@ def build_side(fg, sky, guards, side):
     s = np.s_[780:1010, 440:720]
     hole = (grow(np.maximum(fore, seen), 11) > 0)[s]
     hole = (hole | (removed & (gx > 470) & (gy > 806) & (gy < 962))[s]) & (gx < 617)[s]
-    keep_out = (grow(keep.astype(np.float32), 5) > 0)[s] | (grow(pole.astype(np.float32), 2) > 0)[s]
+    if side:                                                       # the big mushroom begins right behind his cuff
+        hole &= ~((gx > 598) & (gy < 890) & ~removed)[s]
+    hand = poly_mask([(626, 880), (700, 855), (700, 940), (640, 934), (626, 922)])
+    keep_out = (grow(hand, 3) > 0)[s] | (grow(pole.astype(np.float32), 2) > 0)[s]
     free = hole | keep_out
     calm = np.where(free[..., None], push_pull(plate[s], (~free).astype(np.float32)), plate[s]).astype(np.float32)
     kern = np.float32([[0, 1, 0], [1, 0, 1], [0, 1, 0]]) / 4.0
     for _ in range(6000):
         calm = np.where(free[..., None], cv2.filter2D(calm, -1, kern, borderType=cv2.BORDER_REFLECT), calm)
     plate[s] = np.where(hole[..., None], calm, plate[s])
+    if side:                                                       # its cap goes on along its own slope
+        ahead = 2 * 617.0 - gx
+        cap = cv2.remap(fg, ahead.astype(np.float32), (gy - 0.42 * (ahead - gx)).astype(np.float32), cv2.INTER_LINEAR)
+        plate = np.where((removed & (gx > 590) & (gx < 617) & (gy > 855) & (gy < 900))[..., None], cap, plate)
     # The candlestick arm hidden by the shoulder piece
-    dx = 55 if side else 0
-    for width, col in ((15, (18, 26, 46)), (10, (38, 58, 96)), (4, (78, 122, 176))):
-        curve = np.int32([[(238 + dx, 588 + 2), (258 + dx, 592), (276 + dx, 584), (289 + dx, 566), (293 + dx, 552)]])
+    edge = np.clip(soft * 1.6, 0, 1)
+    for width, col in zip(thick, ((18, 26, 46), (38, 58, 96), (78, 122, 176))):
         stem = np.zeros((H, W), np.uint8)
-        cv2.polylines(stem, curve, False, 255, width, cv2.LINE_AA)
-        stem = cv2.GaussianBlur(stem.astype(np.float32) / 255.0, (0, 0), 1.3) * removed
+        cv2.polylines(stem, np.int32([stick]), False, 255, width, cv2.LINE_AA)
+        stem = cv2.GaussianBlur(stem.astype(np.float32) / 255.0, (0, 0), 1.3 * thick[0] / 15) * edge
         plate = plate * (1 - stem[..., None]) + np.float32(col) * stem[..., None]
         opacity = np.maximum(opacity, stem)
     limb = np.maximum(head, fore)
@@ -207,7 +275,7 @@ def main():
     for col in range(4):
         # The daytime version with its lights out goes through the same process as the rest of the scene
         full = fg.copy()
-        back = canon(sides[1][col][0].astype(np.float32), 1)
+        back = uncanon(sides[1][col][0].astype(np.float32))
         full[:, :760], full[:, 1840:] = sides[0][col][0][:, :760], back[:, 1840:]
         lit_off = np.asarray(lights_off(np.clip(full, 0, 255), guards), np.float32)
         for s in (0, 1):

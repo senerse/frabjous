@@ -213,6 +213,25 @@ class TestFrabjousCore(unittest.TestCase):
             for text in (*holiday.GREETINGS.values(), *holiday.DAY_GREETINGS.values()):
                 self.assertGreater(_own_layout(i18n.tr(text))[1], 40, (code, text))                                 # large enough to read
 
+    def test_guard_parts_lie_on_the_picture(self):
+        """The puppet of each guard must cover the painted one exactly, by night and by day, or he jumps when he starts to move."""
+        from gi.repository import GdkPixbuf
+        assets = PROJECT_ROOT / "assets"
+
+        def pixels(name):
+            pb = GdkPixbuf.Pixbuf.new_from_file(str(assets / name))
+            data, stride, n = pb.get_pixels(), pb.get_rowstride(), pb.get_n_channels()
+            return lambda x, y: data[y * stride + x * n:y * stride + x * n + 3]
+        for rig, scene in (("guard_rig.png", "scene_fg.jpg"), ("guard_rig_day.png", "scene_fg_day.jpg")):
+            part, picture = pixels(rig), pixels(scene)
+            for side in (0, 1):
+                off = []
+                for x in range(240, 420, 9):
+                    for y in range(800, 1040, 9):                                     # the middle of the card, second column of the sheet
+                        there = picture(x, y) if side == 0 else picture(2601 - x, y + 1)
+                        off += [abs(a - b) for a, b in zip(part(704 + x, y - 396 + 800 * side), there)]
+                self.assertLess(sum(off) / len(off), 1.5, (rig, side))
+
     def test_every_text_is_translated(self):
         """Every interface text is in every language file, with the same placeholders and nothing left over."""
         import ast
