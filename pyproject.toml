@@ -1,6 +1,6 @@
 [project]
 name = "frabjous"
-version = "2.1.0"
+version = "2.1.1"
 description = "A living desktop from Wonderland"
 license = { file = "LICENSE" }
 readme = "README.md"
