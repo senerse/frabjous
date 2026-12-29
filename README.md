@@ -41,7 +41,7 @@ Frabjous: wonderful, delightful and full of joy. A word Lewis Carroll made up fo
 | Sway, Hyprland and other tiling Wayland desktops | Not supported: they cannot keep it behind other windows |
 
 ## Install
-**Debian, Ubuntu, Linux Mint** and relatives (Python 3.11 or newer): `sudo apt install ./frabjous_2.5.0_all.deb`, then start Frabjous from the applications menu. *Start Automatically at Login* is in its own menu, under a right click. To remove it: `sudo apt remove frabjous`.
+**Debian, Ubuntu, Linux Mint** and relatives (Python 3.11 or newer): `sudo apt install ./frabjous_2.6.0_all.deb`, then start Frabjous from the applications menu. *Start Automatically at Login* is in its own menu, under a right click. To remove it: `sudo apt remove frabjous`.
 
 **Any distribution**, from the source folder:
 ```bash
