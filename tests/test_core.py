@@ -1288,6 +1288,58 @@ class TestFrabjousCore(unittest.TestCase):
             self.assertFalse(cut_src.exists())
             self.assertTrue((desk_dir / "move_me.txt").is_file())
 
+    def test_several_icons_at_once(self):
+        from types import SimpleNamespace
+        from frabjous.desktop_icons import DesktopIconManager, build_clipboard_text, compute_grid_metrics, load_icon_positions, parse_clipboard_uris
+        with tempfile.TemporaryDirectory() as tmp:
+            mgr = DesktopIconManager.__new__(DesktopIconManager)
+            mgr.positions_path = Path(tmp) / "icons.json"
+            mgr.metrics = compute_grid_metrics((0, 0, 1920, 1080))
+            w, h = mgr.metrics["cell_w"], mgr.metrics["cell_h"]
+
+            def lay(**cells):
+                mgr.items = []
+                for key, (row, col) in cells.items():
+                    x, y = mgr._cell_xy(row, col)
+                    mgr.items.append(SimpleNamespace(key=key, row=row, col=col, x=x, y=y, w=w, h=h))
+
+            def drag(lead, keys, rows, cols):
+                origins = {it.key: (it.x, it.y) for it in mgr.items if it.key in keys}
+                mgr.move_items(origins, cols * w + 9, rows * h - 9, 1920, 1080)
+                mgr.snap_items_to_grid(lead, set(keys))
+                cells = {it.key: (it.row, it.col) for it in mgr.items}
+                self.assertEqual(len(set(cells.values())), len(cells))              # never two icons in one cell
+                self.assertEqual({k: load_icon_positions(mgr.positions_path)[k] for k in cells}, cells)
+                self.assertTrue(all((it.x, it.y) == mgr._cell_xy(it.row, it.col) for it in mgr.items))
+                return cells
+
+            lay(a=(0, 0), b=(1, 0), c=(2, 0), d=(0, 3))
+            x, y = mgr._cell_xy(1, 0)
+            for rect in ((x + 50, y + 50, 0, 0), (0, 0, x + 50, y + 50)):              # in either direction
+                self.assertEqual({it.key for it in mgr.items_in_rect(*rect)}, {"a", "b"})
+            self.assertEqual(mgr.items_in_rect(x + 5 * w, y, x + 6 * w, y + h), [])
+            self.assertEqual(drag("a", "ab", 0, 3), {"a": (0, 3), "b": (1, 3), "c": (2, 0), "d": (0, 0)})
+            lay(a=(0, 0), b=(1, 0), c=(2, 0), d=(0, 3))
+            self.assertEqual(drag("b", "ab", 1, 0), {"a": (1, 0), "b": (2, 0), "c": (0, 0), "d": (0, 3)})
+            lay(a=(0, 0), b=(1, 0), c=(2, 0), d=(0, 3))
+            self.assertEqual(drag("a", "a", 1, 0), {"a": (1, 0), "b": (0, 0), "c": (2, 0), "d": (0, 3)})
+            lay(a=(0, 0), b=(1, 0), c=(2, 0), d=(0, 3))
+            self.assertEqual(drag("d", "ad", 0, -9), {"a": (0, 0), "b": (1, 0), "c": (2, 0), "d": (0, 3)})  # stops at the edge
+
+            paths = [f"{tmp}/a b.txt", f"{tmp}/ş%#.txt"]
+            for is_cut in (False, True):
+                self.assertEqual(parse_clipboard_uris(build_clipboard_text(paths, is_cut, True), True), (is_cut, paths))
+            self.assertEqual(parse_clipboard_uris(build_clipboard_text(paths)), (False, paths))
+
+            files = [SimpleNamespace(kind="file", path=p) for p in paths]
+            for path in paths:
+                Path(path).write_text("text", encoding="utf-8")
+            folder = SimpleNamespace(kind="dir", path=tmp)
+            self.assertEqual(DesktopIconManager.common_content_type(files), "text/plain")
+            self.assertEqual(DesktopIconManager.common_content_type([folder]), "inode/directory")
+            self.assertIsNone(DesktopIconManager.common_content_type([*files, folder]))
+            self.assertIsNone(DesktopIconManager.common_content_type([SimpleNamespace(kind="trash", path="")]))
+
     def test_scene_fits_every_screen_shape_without_stretching(self):
         from frabjous.layers import scene_crop
         scene = load_scene()

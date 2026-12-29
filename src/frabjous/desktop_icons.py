@@ -25,6 +25,7 @@ from .i18n import tr  # noqa: E402
 from .layers import composite_layer, render_svg_to_pixbuf  # noqa: E402
 
 ICON_SIZE = 48
+FILE_KINDS = ("desktop_app", "file", "dir")      # what can be renamed, copied and moved to the trash
 _KEY_LINE_RE = re.compile(r'^(\s*)("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|[^:\s][^:]*):\s*$')
 _ROW_COL_RE = re.compile(r"^\s*(row|col)\s*:\s*(-?\d+)\s*$")
 
@@ -389,6 +390,20 @@ def parse_clipboard_uris(text: str, gnome_format: bool = False) -> tuple[bool, l
     return is_cut, paths
 
 
+def build_clipboard_text(paths: list[str], is_cut: bool = False, gnome_format: bool = False) -> str:
+    """The opposite of parse_clipboard_uris."""
+    uris = [Path(p).as_uri() for p in paths]
+    if gnome_format:
+        return "\n".join(("cut" if is_cut else "copy", *uris))
+    return "".join(uri + "\r\n" for uri in uris)
+
+
+def _plain_pixbuf(rgba: int) -> GdkPixbuf.Pixbuf:
+    pb = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, 4, 4)
+    pb.fill(rgba)
+    return pb
+
+
 def list_template_files() -> list[Path]:
     """List the non-hidden template files in the user's templates directory."""
     candidates: list[Path] = []
@@ -436,6 +451,8 @@ class DesktopIconItem:
 class DesktopIconManager:
     """Manages the desktop icons (~/Desktop, Home, Trash, mounted volumes) and draws them for the GPU layer."""
 
+    band_pb = _plain_pixbuf(0xE2BD7230)              # the selection rectangle and its edge
+    band_edge_pb = _plain_pixbuf(0xE2BD72D0)
     scale = 1                 # screen pixels per logical pixel; icon pictures are drawn that much larger
 
     def __init__(
@@ -920,41 +937,44 @@ class DesktopIconManager:
                 return item
         return None
 
-    def move_item_to_pixel(self, key: str, px: float, py: float, bounds_w: int, bounds_h: int) -> None:
-        item = self.get_item(key)
-        if item is None:
+    def items_in_rect(self, x0: float, y0: float, x1: float, y1: float) -> list[DesktopIconItem]:
+        """The icons a selection rectangle touches; the empty edge of a cell does not count."""
+        left, right, top, bottom = min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
+        edge = 14
+        return [it for it in self.items
+                if it.x + edge <= right and it.x + it.w - edge >= left and it.y + edge <= bottom and it.y + it.h - edge >= top]
+
+    def move_items(self, origins: dict[str, tuple[float, float]], dx: float, dy: float, bounds_w: int, bounds_h: int) -> None:
+        """Move icons together from where they were; the group stops as a whole at the edge of the screen."""
+        moving = [(it, *origins[it.key]) for it in self.items if it.key in origins]
+        if not moving:
             return
-        item.x = max(0.0, min(float(max(0, bounds_w - item.w)), float(px)))
-        item.y = max(0.0, min(float(max(0, bounds_h - item.h)), float(py)))
+        dx = max(-min(x for _it, x, _y in moving), min(min(bounds_w - it.w - x for it, x, _y in moving), dx))
+        dy = max(-min(y for _it, _x, y in moving), min(min(bounds_h - it.h - y for it, _x, y in moving), dy))
+        for it, x, y in moving:
+            it.x, it.y = float(x + dx), float(y + dy)
 
-    def snap_item_to_grid(self, key: str) -> None:
-        item = self.get_item(key)
-        if item is None:
+    def snap_items_to_grid(self, key: str, keys: set[str]) -> None:
+        """Drop the icon `key` into the nearest cell and the other `keys` with it. Icons in the way take the cells left behind."""
+        lead = self.get_item(key)
+        if lead is None:
             return
-        cw = self.metrics["cell_w"]
-        ch = self.metrics["cell_h"]
-        cols = self.metrics["cols"]
-        rows = self.metrics["rows"]
-        ox = self.metrics["origin_x"]
-        oy = self.metrics["origin_y"]
+        cols, rows = self.metrics["cols"], self.metrics["rows"]
+        group = [it for it in self.items if it.key in keys or it is lead]
+        d_col = int(round((lead.x - self.metrics["origin_x"]) / self.metrics["cell_w"])) - lead.col
+        d_row = int(round((lead.y - self.metrics["origin_y"]) / self.metrics["cell_h"])) - lead.row
+        d_col = max(-min(it.col for it in group), min(cols - 1 - max(it.col for it in group), d_col))
+        d_row = max(-min(it.row for it in group), min(rows - 1 - max(it.row for it in group), d_row))
 
-        target_col = max(0, min(cols - 1, int(round((item.x - ox) / cw))))
-        target_row = max(0, min(rows - 1, int(round((item.y - oy) / ch))))
-
-        occupant = None
-        for other in self.items:
-            if other.key != item.key and other.row == target_row and other.col == target_col:
-                occupant = other
-                break
-
-        if occupant is not None:
-            old_r, old_c = item.row, item.col
-            occupant.row, occupant.col = old_r, old_c
-            occupant.x, occupant.y = self._cell_xy(old_r, old_c)
-
-        item.row = target_row
-        item.col = target_col
-        item.x, item.y = self._cell_xy(target_row, target_col)
+        old = [(it.row, it.col) for it in group]
+        new = {(row + d_row, col + d_col) for row, col in old}
+        in_the_way = [it for it in self.items if it not in group and (it.row, it.col) in new]
+        for it in group:
+            it.row, it.col = it.row + d_row, it.col + d_col
+        for it, cell in zip(in_the_way, sorted(set(old) - new)):
+            it.row, it.col = cell
+        for it in (*group, *in_the_way):
+            it.x, it.y = self._cell_xy(it.row, it.col)
 
         saved = load_icon_positions(self.positions_path)
         for it in self.items:
@@ -1127,7 +1147,7 @@ class DesktopIconManager:
         return dest
 
     def rename_item(self, item: DesktopIconItem, new_name: str) -> Path | None:
-        if item.kind not in ("desktop_app", "file", "dir") or not item.path:
+        if item.kind not in FILE_KINDS or not item.path:
             return None
         clean = self._validate_new_name(new_name)
         if clean is None:
@@ -1227,28 +1247,60 @@ class DesktopIconManager:
         self.refresh()
 
     @staticmethod
-    def open_in_file_manager(item: DesktopIconItem) -> None:
-        """Show the item selected in its folder, with whichever file manager the desktop uses."""
-        if item.kind not in ("desktop_app", "file", "dir") or not item.path:
-            DesktopIconManager._open_uri(item.uri)
-            return
-
-        def shown(bus, result):
+    def _ask_file_manager(method: str, uris: list[str], fallback: str) -> None:
+        """Ask whichever file manager the desktop uses; if it cannot do that, open the folder `fallback` instead."""
+        def answered(bus, result):
             try:
                 bus.call_finish(result)
-            except GLib.Error:                    # no file manager offers this: open the folder instead
-                DesktopIconManager._open_uri(Path(item.path).parent.as_uri())
+            except GLib.Error:
+                DesktopIconManager._open_uri(fallback)
 
         try:
             Gio.bus_get_sync(Gio.BusType.SESSION, None).call(
                 "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1",
-                "ShowItems", GLib.Variant("(ass)", ([Path(item.path).as_uri()], "")), None,
-                Gio.DBusCallFlags.NONE, 5000, None, shown)
+                method, GLib.Variant("(ass)", (uris, "")), None,
+                Gio.DBusCallFlags.NONE, 5000, None, answered)
         except GLib.Error:
-            DesktopIconManager._open_uri(Path(item.path).parent.as_uri())
+            DesktopIconManager._open_uri(fallback)
+
+    @staticmethod
+    def open_in_file_manager(item: DesktopIconItem) -> None:
+        """Show the item selected in its folder."""
+        if item.kind not in FILE_KINDS or not item.path:
+            DesktopIconManager._open_uri(item.uri)
+            return
+        path = Path(item.path)
+        DesktopIconManager._ask_file_manager("ShowItems", [path.as_uri()], path.parent.as_uri())
+
+    @staticmethod
+    def show_properties(items: list[DesktopIconItem]) -> None:
+        paths = [Path(it.path) for it in items if it.path]
+        if paths:
+            DesktopIconManager._ask_file_manager("ShowItemProperties", [p.as_uri() for p in paths], paths[0].parent.as_uri())
+
+    @staticmethod
+    def common_content_type(items: list[DesktopIconItem]) -> str | None:
+        """The type of the files, or None if they differ or cannot be opened with a program of choice."""
+        types = set()
+        for item in items:
+            if item.kind not in ("file", "dir") or not item.path:
+                return None
+            try:
+                info = Gio.File.new_for_path(item.path).query_info("standard::content-type", Gio.FileQueryInfoFlags.NONE, None)
+            except GLib.Error:
+                return None
+            types.add(info.get_content_type())
+        return types.pop() if len(types) == 1 else None
+
+    @staticmethod
+    def open_with(app: Gio.AppInfo, items: list[DesktopIconItem]) -> None:
+        try:
+            app.launch([Gio.File.new_for_path(it.path) for it in items], None)
+        except GLib.Error:
+            pass
 
     def trash_item(self, item: DesktopIconItem) -> bool:
-        if item.kind not in ("desktop_app", "file", "dir") or not item.path:
+        if item.kind not in FILE_KINDS or not item.path:
             return False
         try:
             gf = Gio.File.new_for_path(item.path)

@@ -388,7 +388,7 @@ class GLTowerRenderer:
 
         names = (
             "bg", "sky_mask", "sky_plate", "scene_day", "guard_rig", "guard_rig_day", "holiday", "holiday_glow", "herald", "scroll", "balcony", "cat", "festival", "festival_glow", *(f"snow_hatter_{i}" for i in range(rabbit_scene.HATTER_STAGES)), "door_frame", "door_leaf", "rope", "bracket", "second", "mask", "pendulum", "glass", "hands",
-            "plaque", "lantern", "firefly", "calib", "icon_hover", "icon_selected", "sheet", "wall", "fog_mask",
+            "plaque", "lantern", "firefly", "calib", "icon_hover", "icon_selected", "icon_band", "icon_band_edge", "sheet", "wall", "fog_mask",
         )
         tex_arr = (ctypes.c_uint * len(names))()
         gl.glGenTextures(len(names), tex_arr)
@@ -1026,6 +1026,10 @@ class GLTowerRenderer:
                     ix + iw, iy + ih, 1.0, 1.0,
                 )
                 gl.glBufferSubData(self.GL_ARRAY_BUFFER, 0, ctypes.sizeof(q), q)
+                if state in ("band", "band_edge"):          # the selection rectangle has no picture of its own
+                    gl.glBindTexture(self.GL_TEXTURE_2D, self.textures["icon_" + state])
+                    gl.glDrawArrays(self.GL_TRIANGLE_STRIP, 0, 4)
+                    continue
                 if state == "selected":
                     gl.glBindTexture(self.GL_TEXTURE_2D, self.textures["icon_selected"])
                     gl.glDrawArrays(self.GL_TRIANGLE_STRIP, 0, 4)

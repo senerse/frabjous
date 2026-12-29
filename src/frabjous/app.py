@@ -15,7 +15,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
 try:
     gi.require_version("GdkX11", "3.0")
@@ -53,7 +53,7 @@ from .config import (
     save_scene,
     set_autostart_enabled,
 )
-from .desktop_icons import DesktopIconManager, list_template_files, parse_clipboard_uris
+from .desktop_icons import FILE_KINDS, DesktopIconManager, build_clipboard_text, list_template_files, parse_clipboard_uris
 from .gl_engine import GLTowerRenderer, GLXContextHelper, lightning_strike
 from .layers import (
     build_calibration_overlay_svg,
@@ -434,10 +434,14 @@ class TowerWallpaperWindow(Gtk.Window):
         self._last_tick_half = None
         self._cached_atmos = None
         self._cached_atmos_key = None
-        self._selected_icon_key = None
+        self._selected_keys = set()
         self._hover_icon_key = None
-        self._drag_icon_key = None
-        self._drag_offset = (0.0, 0.0)
+        self._drag_icon_key = None             # the icon under the pointer; the other selected ones move with it
+        self._drag_origins = {}
+        self._band = None                      # selection rectangle: where it began and where the pointer is
+        self._band_kept = set()                # what was selected before it, when Ctrl is held
+        self._clip_owner = None
+        self._clip = (False, [])
         self._drag_start_pos = (0.0, 0.0)
         self._drag_moved = False
 
@@ -981,6 +985,8 @@ class TowerWallpaperWindow(Gtk.Window):
                 renderer.upload_pixbuf("icon_hover", self.icon_manager.hover_pill_pb, mipmap=False)
             if self.icon_manager.selected_pill_pb is not None:
                 renderer.upload_pixbuf("icon_selected", self.icon_manager.selected_pill_pb, mipmap=False)
+            renderer.upload_pixbuf("icon_band", self.icon_manager.band_pb, mipmap=False)
+            renderer.upload_pixbuf("icon_band_edge", self.icon_manager.band_edge_pb, mipmap=False)
             renderer.sync_icon_textures(self.icon_manager.get_tile_pixbuf_map())
             self._dirty_icons = False
         if self.calibrate_mode and self._dirty_calib and self._calib_pb is not None:
@@ -998,8 +1004,8 @@ class TowerWallpaperWindow(Gtk.Window):
 
     def _on_icons_changed(self):
         keys = {it.key for it in self.icon_manager.items}
-        if self._selected_icon_key not in keys:
-            self._selected_icon_key = None
+        self._selected_keys &= keys
+        self._band_kept &= keys
         if self._hover_icon_key not in keys:
             self._hover_icon_key = None
         if self._drag_icon_key not in keys:
@@ -1011,24 +1017,33 @@ class TowerWallpaperWindow(Gtk.Window):
     def _build_icon_quads(self):
         if not self.config.get("show_desktop_icons", True) or self.calibrate_mode:
             return None
-        quads = []
-        drag_quad = None
+        quads, moving = [], []
         px = float(self._px)
         for item in self.icon_manager.items:
-            if item.key == self._selected_icon_key:
+            if item.key in self._selected_keys:
                 state = "selected"
             elif item.key == self._hover_icon_key:
                 state = "hover"
             else:
                 state = "normal"
             entry = (item.key, item.x * px, item.y * px, item.w * px, item.h * px, state)
-            if item.key == self._drag_icon_key:
-                drag_quad = entry
-            else:
-                quads.append(entry)
-        if drag_quad is not None:
-            quads.append(drag_quad)
-        return quads
+            (moving if self._is_moving(item.key) else quads).append(entry)
+        band = [(None, x * px, y * px, w * px, h * px, state) for x, y, w, h, state in self._band_parts()]
+        return quads + moving + band
+
+    def _is_moving(self, key):
+        return self._drag_icon_key is not None and key in self._drag_origins
+
+    def _band_parts(self):
+        """The selection rectangle as (x, y, w, h, state): the surface, then its four edges."""
+        if self._band is None:
+            return []
+        x0, y0, x1, y1 = self._band
+        x, y, w, h = min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0)
+        if w < 2 and h < 2:
+            return []
+        return [(x, y, w, h, "band"), (x, y, w, 1, "band_edge"), (x, y + h - 1, w, 1, "band_edge"),
+                (x, y, 1, h, "band_edge"), (x + w - 1, y, 1, h, "band_edge")]
 
     def _on_glx_realize(self, area):
         if self._gl_mode != "glx" or self._glx is None:
@@ -1335,20 +1350,15 @@ class TowerWallpaperWindow(Gtk.Window):
                 composite_layer(frame, scaled_l, (bx - crop["x"]) / crop["w"] * self._out_w - iw * 0.5,
                                 (by - crop["y"]) / crop["h"] * self._out_h - ih * 0.5)
         if self.config.get("show_desktop_icons", True) and not self.calibrate_mode:
-            drag_item = None
-            for item in self.icon_manager.items:
-                if item.key == self._drag_icon_key:
-                    drag_item = item
-                    continue
-                if item.key == self._selected_icon_key and self.icon_manager.selected_pill_pb is not None:
+            for item in sorted(self.icon_manager.items, key=lambda it: self._is_moving(it.key)):       # the moving ones on top
+                if item.key in self._selected_keys and self.icon_manager.selected_pill_pb is not None:
                     composite_layer(frame, self.icon_manager.selected_pill_pb, item.x, item.y)
                 elif item.key == self._hover_icon_key and self.icon_manager.hover_pill_pb is not None:
                     composite_layer(frame, self.icon_manager.hover_pill_pb, item.x, item.y)
                 composite_layer(frame, item.tile_pb, item.x, item.y)
-            if drag_item is not None:
-                if drag_item.key == self._selected_icon_key and self.icon_manager.selected_pill_pb is not None:
-                    composite_layer(frame, self.icon_manager.selected_pill_pb, drag_item.x, drag_item.y)
-                composite_layer(frame, drag_item.tile_pb, drag_item.x, drag_item.y)
+            for x, y, w, h, state in self._band_parts():
+                plain = self.icon_manager.band_pb if state == "band" else self.icon_manager.band_edge_pb
+                composite_layer(frame, plain.scale_simple(max(1, round(w)), max(1, round(h)), GdkPixbuf.InterpType.NEAREST), round(x), round(y))
         if self.calibrate_mode and self._calib_pb is not None:
             composite_layer(frame, self._calib_pb, 0, 0)
         moment = self._sheet_moment(1)
@@ -1498,7 +1508,7 @@ class TowerWallpaperWindow(Gtk.Window):
             hit = self.icon_manager.hit_test(event.x, event.y) if show_icons else None
             if event.type == Gdk.EventType._2BUTTON_PRESS:
                 if hit is not None:
-                    self._selected_icon_key = hit.key
+                    self._selected_keys = {hit.key}
                     self._drag_icon_key = None
                     self._drag_moved = False
                     self._launch_icon(hit)
@@ -1506,40 +1516,62 @@ class TowerWallpaperWindow(Gtk.Window):
                     return True
                 return True
             if event.type == Gdk.EventType.BUTTON_PRESS:
+                adding = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
                 if hit is not None:
-                    self._selected_icon_key = hit.key
-                    self._drag_icon_key = hit.key
-                    self._drag_start_pos = (float(event.x), float(event.y))
-                    self._drag_offset = (float(event.x) - hit.x, float(event.y) - hit.y)
-                    self._drag_moved = False
+                    if adding:
+                        self._selected_keys ^= {hit.key}
+                    elif hit.key not in self._selected_keys:
+                        self._selected_keys = {hit.key}
+                    if hit.key in self._selected_keys:
+                        self._drag_icon_key = hit.key
+                        self._drag_start_pos = (float(event.x), float(event.y))
+                        self._drag_origins = {it.key: (it.x, it.y) for it in self.icon_manager.items if it.key in self._selected_keys}
+                        self._drag_moved = False
                     self._queue_render_once()
                     return True
-                if self._selected_icon_key is not None:
-                    self._selected_icon_key = None
+                if self._selected_keys and not adding:
+                    self._selected_keys = set()
                     self._queue_render_once()
                 if self._on_plaque(event.x, event.y):
                     self.toggle_calendar()
+                elif show_icons:
+                    self._band = (float(event.x), float(event.y)) * 2
+                    self._band_kept = set(self._selected_keys)
                 return True
         if event.type == Gdk.EventType.BUTTON_PRESS and event.button == 3:
+            if self._band is not None or self._drag_icon_key is not None:
+                return True      # the left button is still busy
             hit = self.icon_manager.hit_test(event.x, event.y) if show_icons else None
             if hit is not None:
-                self._selected_icon_key = hit.key
-                self._queue_render_once()
-                self._open_icon_context_menu(event, hit)
+                if hit.key not in self._selected_keys:
+                    self._selected_keys = {hit.key}
+                    self._queue_render_once()
+                if len(self._selected_keys) > 1:
+                    self._open_selection_context_menu(event)
+                else:
+                    self._open_icon_context_menu(event, hit)
             else:
                 self._open_context_menu(event)
             return True
         return False
 
     def _on_motion_notify(self, widget, event):
+        if self._band is not None:
+            if not event.state & Gdk.ModifierType.BUTTON1_MASK:          # the release went to another window
+                self._band = None
+            else:
+                self._band = (*self._band[:2], float(event.x), float(event.y))
+                self._selected_keys = self._band_kept | {it.key for it in self.icon_manager.items_in_rect(*self._band)}
+                self._hover_icon_key = None
+            if not self._needs_continuous_gl():
+                self._queue_render_once()
+            return True
         if self._drag_icon_key is not None:
             dx = float(event.x) - self._drag_start_pos[0]
             dy = float(event.y) - self._drag_start_pos[1]
             if self._drag_moved or (dx * dx + dy * dy) > 36.0:
                 self._drag_moved = True
-                nx = float(event.x) - self._drag_offset[0]
-                ny = float(event.y) - self._drag_offset[1]
-                self.icon_manager.move_item_to_pixel(self._drag_icon_key, nx, ny, self._out_w, self._out_h)
+                self.icon_manager.move_items(self._drag_origins, dx, dy, self._out_w, self._out_h)
                 if not self._needs_continuous_gl():
                     self._queue_render_once()
             return True
@@ -1560,9 +1592,15 @@ class TowerWallpaperWindow(Gtk.Window):
         return False
 
     def _on_button_release(self, _widget, event):
+        if event.button == 1 and self._band is not None:
+            self._band = None
+            self._queue_render_once()
+            return True
         if event.button == 1 and self._drag_icon_key is not None:
             if self._drag_moved:
-                self.icon_manager.snap_item_to_grid(self._drag_icon_key)
+                self.icon_manager.snap_items_to_grid(self._drag_icon_key, set(self._drag_origins))
+            elif not event.state & Gdk.ModifierType.CONTROL_MASK:
+                self._selected_keys = {self._drag_icon_key}              # a plain click on one of several picks that one
             self._drag_icon_key = None
             self._drag_moved = False
             self._queue_render_once()
@@ -1588,8 +1626,8 @@ class TowerWallpaperWindow(Gtk.Window):
             if self._sheet_open:
                 self.toggle_calendar()
                 return True
-            if self._selected_icon_key is not None:
-                self._selected_icon_key = None
+            if self._selected_keys:
+                self._selected_keys = set()
                 self._queue_render_once()
                 return True
         if not self.calibrate_mode:
@@ -1939,8 +1977,9 @@ class TowerWallpaperWindow(Gtk.Window):
             open_item = Gtk.MenuItem(label=tr("Open"))
             open_item.connect("activate", lambda *_: self._launch_icon(item))
             menu.append(open_item)
+            self._append_open_with(menu, [item])
 
-        if item.kind in ("desktop_app", "file", "dir", "home", "mount"):
+        if item.kind in (*FILE_KINDS, "home", "mount"):
             fm_item = Gtk.MenuItem(label=tr("Show in File Manager"))
             fm_item.connect("activate", lambda *_: self.icon_manager.open_in_file_manager(item))
             menu.append(fm_item)
@@ -1954,7 +1993,9 @@ class TowerWallpaperWindow(Gtk.Window):
                 eject_item.connect("activate", lambda *_: self.icon_manager.eject_item(item))
                 menu.append(eject_item)
 
-        if item.kind in ("desktop_app", "file", "dir"):
+        if item.kind in FILE_KINDS:
+            menu.append(Gtk.SeparatorMenuItem())
+            self._append_cut_and_copy(menu, [item])
             rename_item = Gtk.MenuItem(label=tr("Rename..."))
             rename_item.connect("activate", lambda *_: self._prompt_rename_item(item))
             menu.append(rename_item)
@@ -1967,6 +2008,10 @@ class TowerWallpaperWindow(Gtk.Window):
             empty_item.connect("activate", lambda *_: self._confirm_empty_trash())
             menu.append(empty_item)
 
+        if item.path and item.kind in (*FILE_KINDS, "home", "mount"):
+            menu.append(Gtk.SeparatorMenuItem())
+            self._append_properties(menu, [item])
+
         menu.append(Gtk.SeparatorMenuItem())
         clock_item = Gtk.MenuItem(label="Frabjous")
         clock_item.set_submenu(self._build_clock_submenu())
@@ -1975,6 +2020,90 @@ class TowerWallpaperWindow(Gtk.Window):
         menu.show_all()
         self._popup_menu = menu
         menu.popup_at_pointer(event)
+
+    def _open_selection_context_menu(self, event):
+        """The menu of several icons; what only files can do leaves out home, trash and drives."""
+        menu = Gtk.Menu()
+        items = [it for it in self.icon_manager.items if it.key in self._selected_keys]
+        files = [it for it in items if it.kind in FILE_KINDS and it.path]
+
+        open_item = Gtk.MenuItem(label=tr("Open"))
+        open_item.connect("activate", lambda *_: [self._launch_icon(it) for it in items])
+        menu.append(open_item)
+        self._append_open_with(menu, items)
+
+        if files:
+            menu.append(Gtk.SeparatorMenuItem())
+            self._append_cut_and_copy(menu, files)
+            trash_item = Gtk.MenuItem(label=tr("Move to Trash"))
+            trash_item.connect("activate", lambda *_: [self.icon_manager.trash_item(it) for it in files])
+            menu.append(trash_item)
+            menu.append(Gtk.SeparatorMenuItem())
+            self._append_properties(menu, files)
+
+        menu.show_all()
+        self._popup_menu = menu
+        menu.popup_at_pointer(event)
+
+    def _append_open_with(self, menu, items):
+        content_type = self.icon_manager.common_content_type(items)
+        if content_type is None:
+            return
+        parent, apps_menu = Gtk.MenuItem(label=tr("Open With")), Gtk.Menu()
+        apps = Gio.AppInfo.get_recommended_for_type(content_type)
+        for app in apps:
+            app_item = Gtk.MenuItem(label=app.get_display_name())
+            app_item.connect("activate", lambda _w, a=app: self.icon_manager.open_with(a, items))
+            apps_menu.append(app_item)
+        if apps:
+            apps_menu.append(Gtk.SeparatorMenuItem())
+        other_item = Gtk.MenuItem(label=tr("Other Application..."))
+        other_item.connect("activate", lambda *_: self._choose_application(content_type, items))
+        apps_menu.append(other_item)
+        parent.set_submenu(apps_menu)
+        menu.append(parent)
+
+    def _choose_application(self, content_type, items):
+        dialog = Gtk.AppChooserDialog.new_for_content_type(None, Gtk.DialogFlags.MODAL, content_type)
+        dialog.set_keep_above(True)
+        dialog.set_position(Gtk.WindowPosition.CENTER)
+        dialog.present()
+        answer, app = dialog.run(), dialog.get_app_info()
+        dialog.destroy()
+        if answer == Gtk.ResponseType.OK and app is not None:
+            self.icon_manager.open_with(app, items)
+
+    def _append_cut_and_copy(self, menu, items):
+        paths = [it.path for it in items]
+        for label, is_cut in ((tr("Cut"), True), (tr("Copy"), False)):
+            entry = Gtk.MenuItem(label=label)
+            entry.connect("activate", lambda _w, cut=is_cut: self._put_on_clipboard(paths, cut))
+            menu.append(entry)
+
+    def _append_properties(self, menu, items):
+        entry = Gtk.MenuItem(label=tr("Properties"))
+        entry.connect("activate", lambda *_: self.icon_manager.show_properties(items))
+        menu.append(entry)
+
+    def _put_on_clipboard(self, paths, is_cut):
+        """Gtk.Clipboard cannot offer files from Python, so an invisible widget owns the selection."""
+        if self._clip_owner is None:
+            self._clip_owner = Gtk.Invisible()
+            self._clip_owner.realize()
+            for name in ("x-special/gnome-copied-files", "text/uri-list", "UTF8_STRING"):
+                Gtk.selection_add_target(self._clip_owner, Gdk.SELECTION_CLIPBOARD, Gdk.Atom.intern(name, False), 0)
+            self._clip_owner.connect("selection-get", self._on_clipboard_asked)
+        self._clip = (is_cut, list(paths))
+        Gtk.selection_owner_set(self._clip_owner, Gdk.SELECTION_CLIPBOARD, Gtk.get_current_event_time())
+
+    def _on_clipboard_asked(self, _widget, selection, _info, _time):
+        is_cut, paths = self._clip
+        target = selection.get_target()
+        if target.name() == "UTF8_STRING":
+            text = "\n".join(paths)
+        else:
+            text = build_clipboard_text(paths, is_cut, gnome_format=target.name() == "x-special/gnome-copied-files")
+        selection.set(target, 8, text.encode("utf-8", errors="surrogateescape"))
 
     def _read_clipboard_paths(self):
         clip = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
