@@ -266,6 +266,29 @@ class TestFrabjousCore(unittest.TestCase):
                         off += [abs(a - b) for a, b in zip(part(704 + x, y - 396 + 800 * side), there)]
                 self.assertLess(sum(off) / len(off), 1.5, (rig, side))
 
+    def test_no_lines_around_a_moving_guard(self):
+        """On screens smaller than the picture the borders of the puppet's parts must not show as thin lines."""
+        from gi.repository import GdkPixbuf
+        from frabjous.app import render_gl_preview
+
+        k = 1366 / 2560
+        with tempfile.TemporaryDirectory() as folder:
+            for side, t in ((0, 12.4), (1, 229.0)):                                   # moments when that guard moves
+                path = Path(folder) / f"{side}.png"
+                render_gl_preview(path, 1366, 768, time_mode="noon", weather_mode="clear", t_sec=t,
+                                  dt_override=datetime(2026, 6, 1, 12, 10).astimezone())
+                pb = GdkPixbuf.Pixbuf.new_from_file(str(path))
+                data, stride, n = pb.get_pixels(), pb.get_rowstride(), pb.get_n_channels()
+
+                def light(x, y):
+                    return sum(data[y * stride + x * n:y * stride + x * n + 3])
+                spots = 0
+                for px in range(420, 690, 2):                                         # the plain sky above his hat
+                    for py in range(385, 412):
+                        x, y = round((px if side == 0 else 2601 - px) * k), round(py * k)
+                        spots += light(x, y) + 30 < min(light(x, y - 2), light(x, y + 2))
+                self.assertLess(spots, 80, side)
+
     def test_every_text_is_translated(self):
         """Every interface text is in every language file, with the same placeholders and nothing left over."""
         import ast

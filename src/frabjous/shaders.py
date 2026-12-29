@@ -222,6 +222,10 @@ vec3 picture(sampler2D tex, vec2 uv) {
 
 const vec2 RIG_TILE = vec2(704.0, 800.0);
 const float RIG_TOP = 396.0;
+// Set once in main(): the parts are read inside branches, where the card cannot work out the mipmap level by itself and draws
+// thin lines along their borders. The margin keeps the neighbouring part of the sheet out at that level
+float rigLod = 0.0;
+float rigMargin = 0.5;
 const vec2 GUARD_HIP = vec2(290.0, 1100.0);
 const vec2 GUARD_NECK = vec2(500.0, 690.0);
 const vec2 GUARD_SHOULDER = vec2(560.0, 770.0);
@@ -237,14 +241,14 @@ vec2 unturn(vec2 p, vec2 pivot, float a) {
 
 vec4 rig_part(vec2 p, float col, float row, float unlit) {
     vec2 q = p - vec2(0.0, RIG_TOP);
-    if (q.y < 0.5 || q.x > RIG_TILE.x - 0.5 || q.y > RIG_TILE.y - 0.5) {
+    if (q.y < rigMargin || q.x > RIG_TILE.x - rigMargin || q.y > RIG_TILE.y - rigMargin) {
         return vec4(0.0);
     }
-    q.x = max(q.x, 0.5);
+    q.x = max(q.x, rigMargin);
     vec2 uv = (q + vec2(col, row) * RIG_TILE) / (RIG_TILE * vec2(4.0, 2.0));
-    vec4 c = texture(uRig, uv);
+    vec4 c = textureLod(uRig, uv, rigLod);
     if (unlit > 0.002) {
-        c.rgb = mix(c.rgb, texture(uRigDay, uv).rgb, unlit);
+        c.rgb = mix(c.rgb, textureLod(uRigDay, uv, rigLod).rgb, unlit);
     }
     return c;
 }
@@ -651,12 +655,14 @@ void main() {
     vec2 flip = vec2(side == 0 ? 1.0 : -1.0, 1.0);
     vec2 orig = side == 0 ? vec2(0.0) : vec2(2602.0, 1.0);
     vec2 rp = (fuv * vec2(2560.0, 1440.0) - orig) * flip;
+    rigLod = log2(max(abs(dFdx(vSceneUv.x)) * 2560.0, 1.0));
+    rigMargin = 0.5 * exp2(ceil(rigLod - 0.01));
     bool rigged = uPose[side].w > 0.0 && rp.x < 760.0 && rp.y > 330.0 && rp.y < 1194.0;
     if (rigged) {
         float row = float(side);
         vec4 pose = uPose[side];
         // Background: with the moving parts of the guard erased
-        vec4 plate = rp.y > RIG_TOP + 1.0 && rp.x < RIG_TILE.x - 1.0 ? rig_part(rp, 0.0, row, unlit) : vec4(base, 1.0 - maps.r);
+        vec4 plate = rp.y > RIG_TOP + 0.5 + rigMargin && rp.x < RIG_TILE.x - 0.5 - rigMargin && rp.y < RIG_TOP + RIG_TILE.y - rigMargin ? rig_part(rp, 0.0, row, unlit) : vec4(base, 1.0 - maps.r);
         float was = max(rig_part(rp, 1.0, row, 0.0).a, rig_part(rp, 3.0, row, 0.0).a);
         vec4 acc = vec4(plate.rgb * plate.a, plate.a);
         vec2 cover = maps.gb * (1.0 - was);
