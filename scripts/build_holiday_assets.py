@@ -204,9 +204,10 @@ def main():
     bx, by = TREE[:2]
     gift(layer, bx - 62, by + 15, 34, 24, (0.46, 0.045, 0.060), (0.78, 0.55, 0.20))
     gift(layer, bx + 22, by + 18, 28, 30, (0.10, 0.17, 0.36), (0.70, 0.70, 0.76))
-    for x, y, _c, s in bulbs:                              # lamp sockets
+    for x, y, col, s in bulbs:                              # lamp sockets
         if s < 1.5:
             layer.line((x, y - 2.6 * min(s, 1.3)), (x, y), (0.05, 0.06, 0.05), 1.6)
+            layer.ball((x, y + 1.4 * s), 1.9 * s, tuple(0.75 * v for v in col))      # the glass, for when they are not lit
 
     rgb, alpha = layer.result()
     # Soft shadow of the tree and gifts on the ground

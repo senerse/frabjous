@@ -893,6 +893,30 @@ class TestFrabjousCore(unittest.TestCase):
                 for _n, c, _uv, _s, _a in stage.sky + stage.ground + stage.glow:   # stays a rectangle: no stretching
                     self.assertAlmostEqual(math.dist(c[0], c[3]), math.dist(c[1], c[2]), places=3)
 
+    def test_ropes_are_visible(self):
+        """The decorations hang from ropes, so the ropes themselves must reach the screen."""
+        from gi.repository import GdkPixbuf
+        from frabjous import festival
+        from frabjous.app import render_gl_preview
+
+        frames = []
+        with tempfile.TemporaryDirectory() as folder:
+            for mode in ("off", "newyear"):
+                path = Path(folder) / f"{mode}.png"
+                render_gl_preview(path, 2560, 1440, time_mode="noon", weather_mode="clear", dt_override=datetime(2026, 6, 1, 12, 10).astimezone(),
+                                  holiday_mode=mode, holiday_country="TR", t_sec=12.4)
+                pb = GdkPixbuf.Pixbuf.new_from_file(str(path))
+                frames.append((pb.get_pixels(), pb.get_rowstride(), pb.get_n_channels()))
+
+        def pixel(frame, x, y):
+            data, stride, n = frame
+            return data[y * stride + x * n:y * stride + x * n + 3]
+        for wire in festival.LONG:
+            for i in range(1, 12):
+                x, y = festival._along(festival.Stage(12.4).breeze(wire), i / 12)
+                plain, dressed = (pixel(f, int(x), int(y)) for f in frames)
+                self.assertGreater(sum(abs(a - b) for a, b in zip(plain, dressed)), 40, (round(x), round(y)))
+
     def test_rabbit_timeline(self):
         from frabjous import rabbit
 

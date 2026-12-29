@@ -1203,6 +1203,8 @@ class GLTowerRenderer:
             gl.glUniform1f(u["uAlpha"], alpha)
             # The parchment is made of strips: only its outer border is softened
             u0, v0, u1, v1 = (0.0, 0.0, 1.0, 1.0) if name == "scroll" else uv
+            if u0 == u1:                         # a rope repeats one column of its texture: it has no left or right border to soften
+                u0, u1 = -9.0, 9.0
             gl.glUniform4f(u["uEdge"], min(u0, u1), min(v0, v1), max(u0, u1), max(v0, v1))
             self._quad(corners, uv)
         gl.glUniform4f(u["uEdge"], -9.0, -9.0, 9.0, 9.0)
