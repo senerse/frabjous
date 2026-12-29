@@ -516,6 +516,11 @@ vec3 draw_moon(vec2 uv, vec3 sky, float cloudA, float t) {
     // Behind thick cloud (rain, snow, fog) the disc cannot be made out; only a soft brightness remains
     glow += vec3(1.00, 0.90, 0.80) * 0.34 * uMoonHaze * uMoonKeep * mix(0.35, 1.0, uMoonIllum) * exp(-r * r * 0.75) * (1.15 - 0.45 * cloudA);
 
+    // The light comes from the lit side only: over the dark side and just beyond it the glow is weak
+    vec2 q = md / MOON_R * min(1.0, 0.8 / max(r, 0.001));       // beyond the edge, the nearest part of the disc counts
+    float toSun = dot(normalize(vec3(q.x, -q.y, sqrt(max(0.0, 1.0 - dot(q, q))))), L);
+    float shade = 1.0 - smoothstep(-0.05 - sil * 0.8, 0.28 + sil * 0.8, toSun);
+    glow *= 1.0 - 0.80 * shade * exp(-sil * 1.6) * (1.0 - uMoonHaze);
     vec3 col = 1.0 - (1.0 - clamp(sky, 0.0, 1.0)) * (1.0 - clamp(glow, 0.0, 0.96));
     float px = fwidth(r) * 1.1;
     float disc = smoothstep(1.0 + px, 1.0 - px, r) * smoothstep(0.04, 0.85, uMoonKeep) * (1.0 - uMoonHaze);   // faint at dusk, distinct in the dark

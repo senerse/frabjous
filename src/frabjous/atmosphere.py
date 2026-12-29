@@ -19,8 +19,6 @@ TIME_MODES = (
 
 VALID_TIME_MODES = tuple(k for k, _ in TIME_MODES)
 
-_REF_NEW_MOON_UTC = 947182440.0  # 2000-01-06 18:14:00 UTC
-_SYNODIC_MONTH_DAYS = 29.53058867
 
 # Solar-elevation keyframes:
 # (elev_deg, sky_top, sky_mid, sky_horiz, sky_replace, fg_tint, fg_bright, sun_int, sun_col, stars, moon_vis, candle)
@@ -169,8 +167,15 @@ def compute_solar_elevation(
 
 def compute_lunar_phase(utc_ts: float) -> tuple[float, float]:
     """Return (phase 0..1 where 0=New/0.5=Full, illuminated fraction 0..1)."""
-    days_since = (utc_ts - _REF_NEW_MOON_UTC) / 86400.0
-    phase = (days_since / _SYNODIC_MONTH_DAYS) % 1.0
+    # The Moon speeds up and slows down on its orbit: the mean angle from the Sun plus the largest corrections (Meeus, ch. 48)
+    centuries = (utc_ts / 86400.0 + 2440587.5 - 2451545.0) / 36525.0
+    d = 297.8501921 + 445267.1114034 * centuries
+    sun = math.radians(357.5291092 + 35999.0502909 * centuries)
+    moon = math.radians(134.9633964 + 477198.8675055 * centuries)
+    d2 = math.radians(2.0 * d)
+    angle = (d + 6.289 * math.sin(moon) - 2.100 * math.sin(sun) + 1.274 * math.sin(d2 - moon)
+             + 0.658 * math.sin(d2) + 0.214 * math.sin(2.0 * moon) + 0.110 * math.sin(math.radians(d)))
+    phase = (angle / 360.0) % 1.0
     illum = 0.5 * (1.0 - math.cos(2.0 * math.pi * phase))
     return phase, illum
 

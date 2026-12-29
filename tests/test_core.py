@@ -530,6 +530,14 @@ class TestFrabjousCore(unittest.TestCase):
         self.assertEqual((lantern_pb.get_width(), lantern_pb.get_height()), (96, 128))
         self.assertTrue(lantern_pb.get_has_alpha())
 
+    def test_moon_phase_matches_the_almanac(self):
+        from datetime import timezone
+        from frabjous.atmosphere import compute_lunar_phase
+        for when, want in (((2024, 4, 8, 18, 21), 0.0), ((2025, 1, 6, 23, 56), 0.25), ((2025, 3, 14, 6, 55), 0.5), ((2025, 1, 21, 20, 31), 0.75)):
+            phase, lit = compute_lunar_phase(datetime(*when, tzinfo=timezone.utc).timestamp())
+            self.assertLess(abs((phase - want + 0.5) % 1.0 - 0.5), 0.004, when)          # within three hours
+            self.assertAlmostEqual(lit, {0.0: 0.0, 0.5: 1.0}.get(want, 0.5), delta=0.02)
+
     def test_atmosphere_blend_and_plaque_weather(self):
         from datetime import timedelta, timezone
         from frabjous.atmosphere import blend_atmosphere, compute_atmosphere, plaque_weather
