@@ -901,6 +901,38 @@ class TestFrabjousCore(unittest.TestCase):
                 for _n, c, _uv, _s, _a in stage.sky + stage.ground + stage.glow:   # stays a rectangle: no stretching
                     self.assertAlmostEqual(math.dist(c[0], c[3]), math.dist(c[1], c[2]), places=3)
 
+    def test_flag_on_the_tower(self):
+        """Every country has its flag; it flies on national days only, clear of the clock and inside the picture."""
+        from gi.repository import GdkPixbuf
+        from frabjous import festival, holiday
+        from frabjous.app import render_gl_preview
+
+        for country in holiday.COUNTRIES:
+            fest = holiday.Festival("national", country)
+            self.assertEqual(festival.flag_country(fest), country)
+            length, height = festival.flag_size(country)
+            self.assertLessEqual(height, festival.FLAG_HEIGHT)
+            self.assertLessEqual(length, festival.FLAG_LENGTH + 0.01)
+            self.assertNotRegex(festival.flag_path(country).read_text(encoding="utf-8"), r"<script|<image|<foreignObject|<!ENTITY")
+        self.assertEqual(festival.flag_country(holiday.Festival("children", "TR")), "TR")
+        for fest in (None, holiday.Festival("sugar", "TR"), holiday.Festival("national", "../x"), holiday.Festival("national", "")):
+            self.assertEqual(festival.flag_country(fest), "")
+        with tempfile.TemporaryDirectory() as folder:
+            for country, colour in (("TR", (0.75, 0.20)), ("UA", None)):
+                path = Path(folder) / f"{country}.png"
+                render_gl_preview(path, 1280, 720, time_mode="noon", weather_mode="clear", dt_override=datetime(2026, 6, 1, 12, 10).astimezone(),
+                                  holiday_mode="national", holiday_country=country, t_sec=12.4)
+                pb = GdkPixbuf.Pixbuf.new_from_file(str(path))
+                px, rs, n = pb.get_pixels(), pb.get_rowstride(), pb.get_n_channels()
+                x = int(festival.FLAG_X + 12) // 2
+                top, low = (px[int(festival.FLAG_TOP + dy) // 2 * rs + x * n:][:3] for dy in (24, 82))
+                if colour:
+                    self.assertGreater(top[0], 255 * colour[0])
+                    self.assertLess(top[1], 255 * colour[1])
+                else:                                       # blue above yellow: the flag hangs the right way up
+                    self.assertGreater(top[2], top[0] + 60)
+                    self.assertGreater(low[0], low[2] + 60)
+
     def test_ropes_are_visible(self):
         """The decorations hang from ropes, so the ropes themselves must reach the screen."""
         from gi.repository import GdkPixbuf

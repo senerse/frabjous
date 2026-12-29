@@ -1463,6 +1463,86 @@ void main() {
 }
 """).encode("utf-8")
 
+# The cloth of the flag. Lengths are in flag heights: c.x runs along the flag from the pole, c.y down from its top edge
+_CLOTH = """
+uniform vec3 uPhase;      // of the three waves that run along the cloth
+uniform float uGust;      // how strongly the wind blows
+uniform float uLength;
+// Towards the viewer: the cloth is held fast at the pole and swings more and more freely away from it
+float cloth(vec2 c) {
+    float u = max(c.x, 0.0);
+    float loose = 1.0 - exp(-1.7 * u);
+    float big = sin(5.6 * (u + 0.26 * c.y) - uPhase.x);
+    float mid = sin(9.7 * (u - 0.15 * c.y) - uPhase.y);
+    float small = sin(14.9 * (u + 0.42 * c.y) - uPhase.z);
+    float drape = sin(7.0 * c.y + 5.0 * u) * u * exp(-3.2 * u);       // folds that hang from the two corners at the pole
+    return loose * uGust * (0.145 * big + 0.042 * mid + 0.008 * small) + 0.05 * drape;
+}
+"""
+
+FLAG_VERTEX_SHADER = ("""#version 150 core
+in vec2 aPos;             // 0..1 across the flag, a little more at the free edges
+uniform vec2 uViewSize;
+uniform vec2 uOrigin;     // top corner at the pole, in pixels
+uniform float uHeight;    // in pixels
+out vec2 vCloth;
+""" + _CLOTH + """
+void main() {
+    vec2 c = vec2(aPos.x * uLength, aPos.y);
+    // Where the cloth runs towards or away from the viewer it looks shorter: add up the width of its folds from the pole on
+    float x = min(c.x, 0.0);
+    float z = 0.0;
+    const int STEPS = 24;
+    float d = max(c.x, 0.0) / float(STEPS);
+    for (int i = 1; i <= STEPS; i++) {
+        float next = cloth(vec2(d * float(i), c.y));
+        x += sqrt(max(d * d - (next - z) * (next - z), 0.0));
+        z = next;
+    }
+    // Seen from below, from the path: folds that come nearer move down; the free end sinks a little when the wind drops
+    float y = c.y + 0.42 * (z - cloth(vec2(0.0, c.y))) + (0.075 - 0.045 * uGust) * x * x;
+    vec2 p = (uOrigin + vec2(x, y) * uHeight) / uViewSize;
+    gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
+    vCloth = c;
+}
+""").encode("ascii")
+
+FLAG_FRAGMENT_SHADER = ("""#version 150 core
+in vec2 vCloth;
+uniform sampler2D uTex;
+uniform vec3 uTint;
+uniform vec3 uLight;      // direction of the sun or moon: right, down, towards the viewer
+uniform float uDaylight;
+out vec4 fragColor;
+""" + _CLOTH + """
+void main() {
+    vec2 c = vCloth;
+    vec4 dye = texture(uTex, vec2(c.x / uLength, c.y));
+    const float E = 0.012;
+    float here = cloth(c);
+    float right = cloth(c + vec2(E, 0.0));
+    float left = cloth(c - vec2(E, 0.0));
+    float below = cloth(c + vec2(0.0, E));
+    vec3 n = normalize(vec3((left - right) / (2.0 * E), (here - below) / E, 1.0));
+    float bend = (left + right - 2.0 * here) / (E * E);               // above 0 in the hollow of a fold
+    float flat_light = uLight.z;
+    float light = 0.36 + 0.60 * max(dot(n, uLight), 0.0) / flat_light;
+    light *= 1.0 - 0.035 * clamp(bend, -1.5, 3.0);
+    vec3 col = dye.rgb * light;
+    // Thin cloth lets some light through where it turns away from the sun, and has a soft satin sheen where it faces it
+    col += dye.rgb * dye.rgb * 0.16 * uDaylight * clamp(1.0 - dot(n, uLight) / flat_light, 0.0, 1.0);
+    vec3 h = normalize(uLight + vec3(0.0, 0.0, 1.0));
+    col += vec3(1.0, 0.98, 0.94) * 0.15 * pow(max(dot(n, h), 0.0), 26.0);
+    // The hem: a double layer with a seam, on the three free edges
+    vec2 rim = vec2(uLength - c.x, min(c.y, 1.0 - c.y));
+    float edge = min(rim.x, rim.y);
+    col *= 1.0 - 0.10 * smoothstep(0.034, 0.024, edge) - 0.09 * exp(-pow((edge - 0.030) / 0.006, 2.0));
+    vec2 px = max(fwidth(c), vec2(1e-5));
+    float a = dye.a * clamp(min(rim.x / px.x, rim.y / px.y) + 0.5, 0.0, 1.0);
+    fragColor = vec4(clamp(col * uTint, 0.0, 1.0) * a, a);
+}
+""").encode("ascii")
+
 HOLIDAY_FRAGMENT_SHADER = ("""#version 150 core
 in vec2 vUv;
 in vec2 vSceneUv;

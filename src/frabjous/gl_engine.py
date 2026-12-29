@@ -18,8 +18,11 @@ from . import herald as herald_scene
 from . import holiday as holiday_theme
 from . import rabbit as rabbit_scene  # noqa: E402
 from .atmosphere import blend_atmosphere  # noqa: E402
+from .layers import render_svg_to_pixbuf  # noqa: E402
 from .shaders import (  # noqa: E402
     ATMOS_BG_FRAGMENT_SHADER,
+    FLAG_FRAGMENT_SHADER,
+    FLAG_VERTEX_SHADER,
     GL_FRAGMENT_SHADER,
     GL_VERTEX_SHADER,
     RABBIT_FRAGMENT_SHADER,
@@ -295,6 +298,7 @@ class GLTowerRenderer:
     GL_STATIC_DRAW = 0x88E4
     GL_DYNAMIC_DRAW = 0x88E8
     GL_FLOAT = 0x1406
+    GL_TRIANGLES = 0x0004
     GL_FRAGMENT_SHADER = 0x8B30
     GL_VERTEX_SHADER = 0x8B31
     GL_COMPILE_STATUS = 0x8B81
@@ -313,10 +317,14 @@ class GLTowerRenderer:
         self.weather_program = 0
         self.holiday_program = 0
         self.rabbit_program = 0
+        self.flag_program = 0
         self.vao = 0
         self.vbo = 0
         self.ff_vao = 0
         self.ff_vbo = 0
+        self.flag_vao = 0
+        self.flag_vbo = 0
+        self._flag_shown = None             # country and size of the flag in the texture
         self.textures = {}
         self._icon_textures: dict[str, int] = {}
         self.renderer_name = "Unknown"
@@ -365,6 +373,9 @@ class GLTowerRenderer:
         self.holiday_program, self.uh = self._build_program(GL_VERTEX_SHADER, HOLIDAY_FRAGMENT_SHADER, (
             "uViewSize", "uPivot", "uCosA", "uSinA", "uRotate", "uCropRect", "uTex", "uSkyMask", "uTime", "uAspect", "uGlow", "uAlpha",
         ))
+        self.flag_program, self.uf = self._build_program(FLAG_VERTEX_SHADER, FLAG_FRAGMENT_SHADER, (
+            "uViewSize", "uOrigin", "uHeight", "uPhase", "uGust", "uLength", "uTex", "uTint", "uLight", "uDaylight",
+        ))
         self.rabbit_program, self.ur = self._build_program(GL_VERTEX_SHADER, RABBIT_FRAGMENT_SHADER, (
             "uViewSize", "uPivot", "uCosA", "uSinA", "uRotate", "uCropRect", "uMask", "uUseMask", "uTime",
             "uBox", "uPix", "uYaw", "uLean", "uStride", "uRunAmt", "uHop", "uSquash", "uEarBack", "uHandR", "uHandL",
@@ -386,9 +397,24 @@ class GLTowerRenderer:
         gl.glVertexAttribPointer(1, 2, self.GL_FLOAT, 0, stride, ctypes.c_void_p(2 * ctypes.sizeof(ctypes.c_float)))
         gl.glBindVertexArray(0)
 
+        # The cloth of the flag: a fine net of triangles, with a little more than the flag itself for soft edges
+        self.flag_vao = self._gen_one(gl.glGenVertexArrays)
+        self.flag_vbo = self._gen_one(gl.glGenBuffers)
+        cols, rows = 60, 12
+        net = [(i / cols * 1.02, j / rows * 1.06 - 0.03) for a in range(cols) for b in range(rows)
+               for i, j in ((a, b), (a + 1, b), (a, b + 1), (a + 1, b), (a + 1, b + 1), (a, b + 1))]
+        self._flag_vertices = len(net)
+        data = (ctypes.c_float * (2 * len(net)))(*(v for point in net for v in point))
+        gl.glBindVertexArray(self.flag_vao)
+        gl.glBindBuffer(self.GL_ARRAY_BUFFER, self.flag_vbo)
+        gl.glBufferData(self.GL_ARRAY_BUFFER, ctypes.sizeof(data), data, self.GL_STATIC_DRAW)
+        gl.glEnableVertexAttribArray(0)
+        gl.glVertexAttribPointer(0, 2, self.GL_FLOAT, 0, 2 * ctypes.sizeof(ctypes.c_float), None)
+        gl.glBindVertexArray(0)
+
         names = (
             "bg", "sky_mask", "sky_plate", "scene_day", "guard_rig", "guard_rig_day", "holiday", "holiday_glow", "herald", "scroll", "balcony", "cat", "festival", "festival_glow", *(f"snow_hatter_{i}" for i in range(rabbit_scene.HATTER_STAGES)), "door_frame", "door_leaf", "rope", "bracket", "second", "mask", "pendulum", "glass", "hands",
-            "plaque", "lantern", "firefly", "calib", "icon_hover", "icon_selected", "icon_band", "icon_band_edge", "sheet", "wall", "fog_mask",
+            "plaque", "lantern", "firefly", "calib", "icon_hover", "icon_selected", "icon_band", "icon_band_edge", "sheet", "wall", "fog_mask", "flag",
         )
         tex_arr = (ctypes.c_uint * len(names))()
         gl.glGenTextures(len(names), tex_arr)
@@ -827,6 +853,7 @@ class GLTowerRenderer:
         if decorated or fireworks is not None:
             self._draw_holiday(decorated, fireworks, at, eff_t)
         self._draw_festival(festival_scene.stage(holiday, eff_t, float(at.get("candle_strength", 1.0)) if at else 1.0), at, sprite_tint)
+        self._draw_flag(festival_scene.flag_country(holiday), at, eff_t, sprite_tint)
         gl.glUseProgram(self.program)
         gl.glBindVertexArray(self.vao)
 
@@ -1276,6 +1303,39 @@ class GLTowerRenderer:
                 gl.glBindTexture(self.GL_TEXTURE_2D, self.textures["holiday_glow"])
                 self._draw_quad(x0, y0, x1 - x0, y1 - y0)
 
+    def _draw_flag(self, country, at, t, tint):
+        """The country's flag on the tower, waving in the wind."""
+        if not country:
+            return
+        gl, u = self.gl, self.uf
+        length, height = festival_scene.flag_size(country)
+        pixels = max(32, min(1024, round(height * self._px * 2)))             # twice the size on screen, for crisp folds
+        if self._flag_shown != (country, pixels):
+            svg = festival_scene.flag_path(country).read_text(encoding="utf-8")
+            self.upload_pixbuf("flag", render_svg_to_pixbuf(svg, pixels * length / height, pixels), mipmap=True)
+            self._flag_shown = (country, pixels)
+        wind = min(1.0, float(at.get("wind", 0.15))) if at else 0.15
+        gust = 0.80 + 0.22 * wind + 0.13 * math.sin(t * 0.37) + 0.07 * math.sin(t * 0.91 + 1.3)
+        sun = bool(at) and float(at.get("sun_intensity", 0.0)) > 0.02
+        side = (float(at["sun_pos"][0]) - 0.53) * 1.5 if sun else 0.35       # by night the moon stands to the right of the tower
+        light = (max(-0.6, min(0.6, side)), -0.42, 0.72)
+        size = math.hypot(*light)
+        gl.glUseProgram(self.flag_program)
+        gl.glUniform2f(u["uViewSize"], self._view_w, self._view_h)
+        gl.glUniform2f(u["uOrigin"], *self._scene_px(festival_scene.FLAG_X + 1.0, festival_scene.FLAG_TOP))
+        gl.glUniform1f(u["uHeight"], height * self._px)
+        gl.glUniform1f(u["uLength"], length / height)
+        gl.glUniform3f(u["uPhase"], *((t * speed) % (2.0 * math.pi) for speed in (4.1, 6.3, 9.8)))
+        gl.glUniform1f(u["uGust"], gust)
+        gl.glUniform3f(u["uTint"], *tint)
+        gl.glUniform3f(u["uLight"], *(v / size for v in light))
+        gl.glUniform1f(u["uDaylight"], float(at.get("daylight", 0.0)) if at else 0.0)
+        gl.glUniform1i(u["uTex"], 0)
+        gl.glActiveTexture(self.GL_TEXTURE0)
+        gl.glBindTexture(self.GL_TEXTURE_2D, self.textures["flag"])
+        gl.glBindVertexArray(self.flag_vao)
+        gl.glDrawArrays(self.GL_TRIANGLES, 0, self._flag_vertices)
+
     def _draw_festival(self, stage, at, tint):
         """Holiday decorations: things in the sky stay behind the tower, glows fade by day."""
         if stage is None:
@@ -1541,17 +1601,17 @@ class GLTowerRenderer:
             arr = (ctypes.c_uint * len(tids))(*tids)
             gl.glDeleteTextures(len(tids), arr)
             self._icon_textures.clear()
-        for attr in ("vbo", "ff_vbo"):
+        for attr in ("vbo", "ff_vbo", "flag_vbo"):
             val = getattr(self, attr, 0)
             if val:
                 gl.glDeleteBuffers(1, (ctypes.c_uint * 1)(val))
                 setattr(self, attr, 0)
-        for attr in ("vao", "ff_vao"):
+        for attr in ("vao", "ff_vao", "flag_vao"):
             val = getattr(self, attr, 0)
             if val:
                 gl.glDeleteVertexArrays(1, (ctypes.c_uint * 1)(val))
                 setattr(self, attr, 0)
-        for attr in ("program", "atmos_program", "weather_program", "holiday_program", "rabbit_program"):
+        for attr in ("program", "atmos_program", "weather_program", "holiday_program", "rabbit_program", "flag_program"):
             val = getattr(self, attr, 0)
             if val:
                 gl.glDeleteProgram(val)

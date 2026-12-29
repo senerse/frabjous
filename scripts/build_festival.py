@@ -455,44 +455,6 @@ def tail_bow(color):
 
 
 # --- Flags and pennants ---------------------------------------------------------------------------------------
-def turkish_flag(x, y):
-    """Official proportions: x 0-1.5 (from the hoist), y 0-1 (from the top). Returns the colour."""
-    red, white = F((0.77, 0.012, 0.028)), F((0.93, 0.92, 0.90))
-    y = y - .5
-    aa = .006
-    moon = np.clip(.5 + (.25 - np.hypot(x - .5, y)) / aa, 0, 1) * np.clip(.5 + (np.hypot(x - .5625, y) - .2) / aa, 0, 1)
-    sx, sy = x - (.3625 + 1 / 3 + .125), y                  # the star, with one point facing the crescent
-    a = np.arctan2(sy, -sx)
-    a = np.abs((a + np.pi / 5) % (2 * np.pi / 5) - np.pi / 5)
-    r = np.hypot(sx, sy)
-    inner = .125 * np.sin(np.pi / 10) / np.sin(7 * np.pi / 10)
-    ex, ey = r * np.cos(a) - .125, r * np.sin(a)
-    tx, ty = inner * np.cos(np.pi / 5) - .125, inner * np.sin(np.pi / 5)
-    star = np.clip(.5 + (ex * ty - ey * tx) / np.hypot(tx, ty) * -1 / aa, 0, 1)
-    w = np.maximum(moon, star)[..., None]
-    return red * (1 - w) + white * w
-
-
-def flag_wave(phase):
-    """One frame of a flag waving on its pole; its anchor is the top hoist corner."""
-    def paint2d(x, y):
-        # Ripple of the cloth: grows away from the pole; the light comes from the slope
-        g = np.clip(x, 0, 2)
-        wave = lambda u: .062 * u * np.sin(5.2 * u - phase) + .009 * u * np.sin(9.1 * u - 2 * phase + 1.0)  # noqa: E731
-        u = g * 1.07
-        slope = (wave(u + .01) - wave(u - .01)) / .02
-        v = -y - wave(u) - .05 * u * u
-        w = np.clip(.5 - np.maximum(np.maximum(-x, u - 1.5), np.maximum(-v, v - 1)) / .008, 0, 1)
-        lit = .82 + .62 * slope + .05 * np.sin(40 * v) * 0
-        c = turkish_flag(u, v) * np.clip(lit, .42, 1.28)[..., None]
-        return c, w
-    return dict(flat=paint2d, box=(-.02, -1.36, 1.50, .24), tex=130)
-
-
-def small_flag():
-    return dict(flat=lambda x, y: (turkish_flag(x + .75, -y) * (.90 + .16 * np.sin(x * 4))[..., None], np.clip(.5 - np.maximum(np.abs(x) - .75, np.abs(y + .5) - .5) / .02, 0, 1)), box=(-.80, -1.04, .80, .04), tex=34)
-
-
 def pennant(color):
     def paint2d(x, y):
         d = np.maximum(np.abs(x) - .42 * (1 + y / 1.15), y)
@@ -537,9 +499,22 @@ def hook():
                 paint=lambda q, n, m, col: (col, None), box=(-.50, -.75, .50, .52), tex=24)
 
 
-def finial():
-    """Gilt ball on top of a flagpole."""
-    return dict(model=lambda p: [(np.minimum(ellipsoid(p, (0, .55, 0), (.55, .55, .55)), cyl(p, .40, .12, -.05)), GOLD, .9)], paint=lambda q, n, m, col: (col, None), box=(-.62, -.22, .62, 1.16), tex=22)
+def mast():
+    """The flagpole: the small pinnacle at the right of the spire, drawn out upwards in its own stone and light. One unit is ten scene pixels."""
+    def paint2d(x, y):
+        top = 12.9
+        half = np.where(y < top, .23 - .07 * np.clip(y / top, 0, 1), .13 * np.clip((13.75 - y) / .6, 0, 1) ** .5)      # tapers; a short tip above the ball
+        ball = np.sqrt(np.maximum(.33 ** 2 - (y - top) ** 2, 0))
+        collar = np.where(np.abs(y - top + .52) < .09, .25, 0)
+        half = np.maximum(np.maximum(half, ball), collar)
+        v = np.clip(x / np.maximum(half, 1e-3), -1, 1)
+        dark, mid, lit = (F(c) / 255 for c in ((66, 77, 142), (124, 139, 202), (200, 215, 252)))
+        a, b = np.clip((v + 1) / .9, 0, 1)[..., None], np.clip((v + .1) / .7, 0, 1)[..., None]
+        c = (dark + (mid - dark) * a) * (1 - b) + lit * b
+        low = np.clip((top - .02 - y) / .30, 0, 1) * (np.abs(y - top) < .36)                                             # the ball is dark below
+        c = c * (1 - .45 * low - .12 * (np.abs(y - top + .52) < .03))[..., None]
+        return c ** 1.55, np.clip(.5 + (half - np.abs(x)) / .05, 0, 1) * np.clip(y / .5, 0, 1) * (half > .01)
+    return dict(flat=paint2d, box=(-.50, -.02, .50, 13.85), tex=30)
 
 
 def tuft(color, seed):
@@ -884,7 +859,7 @@ def blocks():
 def sprites():
     out = {f"pumpkin_{i}": pumpkin_sprite(i, s) for i, s in enumerate((0.80, 0.70, 0.94))}
     out |= {"pumpkin_man": pumpkin_man(), "fanous": fanous(), "red_lantern": red_lantern(), "crescent": crescent(), "diya": diya(), "basket": basket(), "candy_bowl": candy_bowl(),
-            "pole": pole(), "stick": stick(), "small_flag": small_flag(), "wire": cord((0.055, 0.075, 0.060)), "twine": cord((0.62, 0.46, 0.27)), "thread": cord((0.74, 0.71, 0.66)), "mast": cord((0.60, 0.61, 0.64)), "finial": finial(), "tuft_near": tuft((0.20, 0.20, 0.07), 3), "tuft_far": tuft((0.075, 0.125, 0.115), 8), "knot": knot(), "hook": hook(), "shadow": shadow(), "mahya": mahya(), "heart": balloon((0.78, 0.03, 0.09), True)}
+            "pole": pole(), "stick": stick(), "wire": cord((0.055, 0.075, 0.060)), "twine": cord((0.62, 0.46, 0.27)), "thread": cord((0.74, 0.71, 0.66)), "mast": mast(), "tuft_near": tuft((0.20, 0.20, 0.07), 3), "tuft_far": tuft((0.075, 0.125, 0.115), 8), "knot": knot(), "hook": hook(), "shadow": shadow(), "mahya": mahya(), "heart": balloon((0.78, 0.03, 0.09), True)}
     out |= {f"egg_{i}": egg(i) for i in range(5)} | {f"candy_{i}": candy(i) for i in range(5)}
     out |= {f"tulip_{i}": tulip(c) for i, c in enumerate(((0.80, 0.07, 0.10), (0.92, 0.62, 0.08), (0.72, 0.24, 0.52)))}
     cream = (0.93, 0.88, 0.78)
@@ -893,7 +868,7 @@ def sprites():
     out |= {f"pennant_{k}": pennant(v) for k, v in PALETTE.items()} | {f"bow_{k}": tail_bow(PALETTE[k]) for k in ("red", "gold", "sky", "white")}
     out |= {f"pinwheel_{i}": pinwheel_head([PALETTE[k] for k in c]) for i, c in enumerate((("red", "white"), ("sky", "gold"), ("orange", "green")))}
     out |= {f"kite_{i}": kite([PALETTE[k] for k in c]) for i, c in enumerate((("red", "white"), ("gold", "sky"), ("green", "orange")))}
-    out |= {f"flag_{i}": flag_wave(2 * np.pi * i / 24) for i in range(24)} | {f"bat_{i}": bat(i) for i in range(8)}
+    out |= {f"bat_{i}": bat(i) for i in range(8)}
     out |= {f"bulb_{k}": bulb(c) for k, c in {"warm": (1.0, .60, .20), "orange": (1.0, .34, .06), "violet": (.60, .26, 1.0), "red": (1.0, .16, .10), "white": (.95, .92, .85), "green": (.35, .95, .42), "sky": (.36, .62, 1.0)}.items()}
     out |= {f"rosette_{k}": rosette(v) for k, v in PALETTE.items()} | {f"petal_{k}": petal(c) for k, c in (("pink", (.90, .48, .58)), ("red", (.70, .03, .07)))}
     out |= {f"butterfly_{k}_{i}": butterfly(i, w, d) for k, (w, d) in enumerate((((.92, .42, .05), (.95, .85, .55)), ((.20, .46, .85), (.92, .92, .95)))) for i in range(4)}

@@ -10,6 +10,7 @@ from functools import lru_cache
 import json
 import math
 from pathlib import Path
+import re
 
 from .holiday import NATIONAL, Festival
 
@@ -18,9 +19,12 @@ LONG = (((1152, 557), (824, 645), 40), ((1415, 557), (1748, 645), 40))      # fr
 SHORT = (((1152, 557), (962, 716), 46), ((1415, 557), (1599, 706), 46))     # from the tower to the tips of the curls
 LEDGE = (((1156, 558), (1283, 561), 9), ((1411, 558), (1283, 561), 9))      # under the clock, meeting above the arch
 KEYSTONE = (1283, 566)
-FLAG_FRAMES, BAT_FRAMES = 24, 8
-CORDS = {"wire": 2.2, "twine": 2.6, "thread": 1.4, "mast": 5.0}                          # visible thickness in scene pixels
-ALONG_THE_ROPE = ("pennant", "small_flag")                                  # sewn on by their top edge, so they follow its slope
+BAT_FRAMES = 8
+MAST_FOOT = 144.0                                                          # inside the tip of the pinnacle
+FLAG_TOP, FLAG_X = 21.0, 1320.5                                             # the flag on the tower: its top corner at the pole
+FLAG_HEIGHT, FLAG_LENGTH = 104.0, 180.0                                     # at most; the proportions are those of the country's law
+CORDS = {"wire": 2.2, "twine": 2.6, "thread": 1.4}                                       # visible thickness in scene pixels
+ALONG_THE_ROPE = ("pennant",)                                  # sewn on by their top edge, so they follow its slope
 
 
 @lru_cache(maxsize=1)
@@ -179,11 +183,9 @@ class Stage:
             self.put(names[i % len(names)], (x, 930 - 1130 * into), s, 4 * math.sin(self.t * 0.7 + i), sky=True)
             self.rope([(x + 3 * math.sin(self.t * 0.9 + k) * k / 4, 930 - 1130 * into - 0.38 * s + 13 * k) for k in range(5)], "thread", sky=True)
 
-    def flag(self, x, top, size):
-        """A flag on a tall mast behind the garden: the trees hide its foot."""
-        self.rope([(x, top + 960), (x, top)], "mast", sky=True)
-        self.put("finial", (x, top), 9, sky=True)
-        self.put(f"flag_{int(self.t * 9.0 + x) % FLAG_FRAMES}", (x + 2, top + 10), size, sky=True)
+    def mast(self):
+        """The pole grows out of the small pinnacle at the right of the spire. The renderer hangs the country's flag on it (flag_country)."""
+        self.put("mast", (FLAG_X, MAST_FOOT), 10)
 
     def kite(self, name, home, size, anchor, bow):
         t = self.t + home[0]
@@ -286,7 +288,7 @@ def _sugar(g, fest):
 def _children(g, fest):
     turk = fest.country == "TR"
     for w in LONG:
-        g.wire(w, ["small_flag" if turk else f"pennant_{c}" for c in ("red", "gold", "sky", "green") * 2][:8], 27 if turk else 28)
+        g.wire(w, [f"pennant_{c}" for c in ("red", "gold", "sky", "green") * 2], 28)
     g.ledge([f"pennant_{c}" for c in ("red", "gold", "sky", "green", "orange")], 17, ("red", "white", "red") if turk else ("sky", "gold", "red"))
     r, roll = 25, 26 * math.sin(g.t * 0.35)                 # the ball rolls to and fro without slipping
     turn = -roll / r
@@ -300,8 +302,6 @@ def _children(g, fest):
         g.plant("stick", (x, y), size * 0.92)
         gust = 70 + 45 * math.sin(g.t * 0.21 + i) if g.t else 0
         g.put(f"pinwheel_{i % 3}", (x, y - 1.84 * size), size * 0.50, -(g.t * 95 + gust + 40 * i))
-    if turk:
-        g.flag(972, 104, 126)
     for i, (name, dx, h) in enumerate((("red", -20, 112), ("white", 2, 144), ("sky", 24, 106))):
         g.balloon(f"balloon_{name}", (1010, 1190), h, 25, dx)
     g.stand("blocks", (1010, 1242), 33, 48)                 # the balloons are tied to the top one
@@ -312,9 +312,8 @@ def _national(g, fest):
         for w in SHORT:
             g.wire(w, (), 0, bulbs=("red", "white"))
         for w in LONG:
-            g.wire(w, ("small_flag",) * 8, 28)
+            g.wire(w, ("pennant_red", "pennant_white") * 5, 27)
         g.ledge(("pennant_red", "pennant_white") * 2 + ("pennant_red",), 17, ("red", "white", "red"))
-        g.flag(972, 104, 126)
         colors = ("red", "white")
     else:
         colors = NATIONAL.get(fest.country, ("", 0, 0, "red white"))[3].split()
@@ -400,10 +399,31 @@ SCENES = {"newyear": _newyear, "halloween": _halloween, "easter": _easter, "suga
           "lunar": _lunar, "diwali": _diwali, "hearts": _hearts}
 
 
+def flag_country(fest: Festival | None) -> str:
+    """Whose flag flies from the tower: on national days, and in Türkiye on 23 April too. Empty: no flag."""
+    if fest is None or not (fest.theme == "national" or (fest.theme == "children" and fest.country == "TR")):
+        return ""
+    return fest.country if fest.country.isalpha() and flag_path(fest.country).is_file() else ""
+
+
+def flag_path(country: str) -> Path:
+    return ASSETS / "flags" / f"{country.lower()}.svg"
+
+
+@lru_cache(maxsize=4)
+def flag_size(country: str) -> tuple[float, float]:
+    """Length and height in scene pixels; long flags are made lower, so that all look about equally large."""
+    _x, _y, w, h = map(float, re.search(r'viewBox="([^"]+)"', flag_path(country).read_text(encoding="utf-8"))[1].split())
+    height = min(FLAG_HEIGHT, FLAG_LENGTH * h / w)
+    return height * w / h, height
+
+
 def stage(fest: Festival | None, t: float, night: float = 1.0) -> Stage | None:
     """The theme's decorations at this moment; None on days without a theme."""
     if fest is None or fest.theme not in SCENES:
         return None
     g = Stage(t, night)
     SCENES[fest.theme](g, fest)
+    if flag_country(fest):
+        g.mast()
     return g
