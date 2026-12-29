@@ -10,11 +10,10 @@ GIFT = "A gift from Şener Seymenoğlu to Linux users.\nCompletely free and open
 # The trumpeter's parchment: three lines; the ones with the name are written larger
 SCROLL = "A gift from\nŞener\nSeymenoğlu"
 CREDITS = (
-    ("Ideas", "Şener Seymenoğlu"),
-    ("Main artwork", "Made with Gemini Neon"),
-    ("Code", "Written with the help of Claude"),
+    ("Created by", "Şener Seymenoğlu"),
     ("Weather data", "Open-Meteo.com (CC BY 4.0)"),
     ("License", "MIT"),
+    ("How it was made", "The main artwork was made with Gemini,\nand the code was written with the help of Claude"),
 )
 LINKS = (
     ("YouTube", "https://www.youtube.com/@sener.seymenoglu"),

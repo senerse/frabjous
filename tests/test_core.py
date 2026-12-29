@@ -713,7 +713,7 @@ class TestFrabjousCore(unittest.TestCase):
         from frabjous import about
 
         readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
-        for text in (about.APP_NAME, *about.MEANING.split("\n"), *(v for _, v in about.CREDITS), *(u for _, u in about.LINKS)):
+        for text in (about.APP_NAME, *about.MEANING.split("\n"), *(v.replace("\n", " ") for _, v in about.CREDITS), *(u for _, u in about.LINKS)):
             self.assertIn(text, readme)
 
     def test_herald_scene(self):

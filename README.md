@@ -10,10 +10,7 @@
 
 Frabjous is a gift from Şener Seymenoğlu to Linux users. It is **completely free and open source**: use it, change it and build on it as you like. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **Ideas:** Şener Seymenoğlu
-- **Main artwork:** Made with Gemini Neon
-- **Code:** Written with the help of Claude
-- **Links:** [YouTube](https://www.youtube.com/@sener.seymenoglu) · [Instagram](https://www.instagram.com/sener.se/)
+- **Created by:** Şener Seymenoğlu ([YouTube](https://www.youtube.com/@sener.seymenoglu) · [Instagram](https://www.instagram.com/sener.se/))
 - **Weather data:** Open-Meteo.com (CC BY 4.0)
 - **License:** [MIT](LICENSE)
 
@@ -86,6 +83,7 @@ bin/frabjous --help
 ```
 
 ## Credits and legal
+- **How it was made:** Frabjous was imagined, directed and tested on a real desktop by Şener Seymenoğlu. The main artwork was made with Gemini, and the code was written with the help of Claude.
 - **Weather data:** [Open-Meteo.com (CC BY 4.0)](https://open-meteo.com/). Its free service is for non-commercial use. The code is MIT, but if you use Frabjous or your own version commercially, you need your own arrangement with the weather and location services.
 - **Characters:** Inspired by Lewis Carroll's Alice books and John Tenniel's 1865 drawings, which are in the public domain. Frabjous is an independent work. It is not connected with or endorsed by any film studio, publisher or company; product and service names are mentioned only to say what was used.
 - **Images and sounds:** The main artwork was made with an AI image tool. The decorations and most figures are drawn by the scripts in this repository, and all sounds are synthesized by its code. The country flags in `assets/flags` are public-domain drawings from Wikimedia Commons, collected by [country-flags](https://github.com/hampusborgos/country-flags). No other outside pictures, recordings or fonts are included.

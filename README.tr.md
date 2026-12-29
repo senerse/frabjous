@@ -10,10 +10,7 @@
 
 Frabjous, Şener Seymenoğlu'ndan Linux kullanıcılarına bir hediyedir ve **tamamen ücretsiz, açık kaynaklı** bir yazılımdır. Dileyen herkes kullanabilir, değiştirebilir ve geliştirebilir: [CONTRIBUTING.md](CONTRIBUTING.md) (İngilizce).
 
-- **Fikirler:** Şener Seymenoğlu
-- **Ana görsel:** Gemini Neon ile üretildi
-- **Kod:** Claude'un yardımıyla yazıldı
-- **Bağlantılar:** [YouTube](https://www.youtube.com/@sener.seymenoglu) · [Instagram](https://www.instagram.com/sener.se/)
+- **Hazırlayan:** Şener Seymenoğlu ([YouTube](https://www.youtube.com/@sener.seymenoglu) · [Instagram](https://www.instagram.com/sener.se/))
 - **Hava verisi:** Open-Meteo.com (CC BY 4.0)
 - **Lisans:** [MIT](LICENSE)
 
@@ -97,6 +94,7 @@ python3 -B -m unittest discover -s tests -v
 Yerel havayı göstermek için `ipwho.is` hizmetine internet adresinizin yaklaşık konumu, `open-meteo.com` hizmetine de oranın havası (konum yaklaşık bir kilometreye yuvarlanarak) sorulur; olmazsa `wttr.in` kullanılır. Bu hizmetler, her internet sitesi gibi internet adresinizi görür. Son hava bilgisi `~/.cache/frabjous` içinde tutulur. Frabjous başka hiçbir şey göndermez ve izleme yapmaz.
 
 ## Kaynaklar ve hukuki notlar
+- **Nasıl yapıldı:** Frabjous'u Şener Seymenoğlu hayal etti, yönlendirdi ve gerçek bir masaüstünde denedi. Ana görsel Gemini ile üretildi, kod Claude'un yardımıyla yazıldı.
 - **Hava verisi:** [Open-Meteo.com (CC BY 4.0)](https://open-meteo.com/). Ücretsiz hizmeti ticari olmayan kullanım içindir. Kod MIT lisanslıdır; ancak Frabjous'u veya kendi sürümünüzü ticari kullanacaksanız hava ve konum hizmetleriyle ayrıca anlaşmanız gerekir.
 - **Karakterler:** Lewis Carroll'ın kamu malı olan Alice kitaplarından ve John Tenniel'in 1865 tarihli çizimlerinden esinlenilmiştir. Frabjous bağımsız bir çalışmadır; hiçbir film stüdyosu, yayınevi veya şirketle bağlantısı ya da onların onayı yoktur. Ürün ve hizmet adları yalnızca neyin kullanıldığını belirtmek için geçer.
 - **Görseller ve sesler:** Ana görsel bir yapay zekâ görsel aracıyla üretilmiştir. Süsleri ve figürlerin çoğunu bu depodaki betikler çizer, bütün sesleri kod üretir. `assets/flags` içindeki ülke bayrakları, [country-flags](https://github.com/hampusborgos/country-flags) derlemesinden alınan, Wikimedia Commons kaynaklı kamu malı çizimlerdir. Bunların dışında dışarıdan alınmış resim, ses kaydı veya yazı tipi yoktur.

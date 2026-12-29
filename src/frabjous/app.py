@@ -372,7 +372,9 @@ class AboutPopup(CardPopup):
         for row, (key, value) in enumerate(about.CREDITS):
             k, v = label(tr(key), "about-key"), label(tr(value), "about-text")
             k.set_xalign(1.0)
+            k.set_yalign(0.0)
             v.set_xalign(0.0)
+            v.set_justify(Gtk.Justification.LEFT)
             grid.attach(k, 0, row, 1, 1)
             grid.attach(v, 1, row, 1, 1)
         self.card.pack_start(grid, False, False, 0)
